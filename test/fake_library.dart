@@ -5,6 +5,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hydrated_bloc/hydrated_bloc.dart';
 import 'package:photo_manager/photo_manager.dart';
 
+/// A PNG image.
+final pixel = base64Decode(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+);
+
 /// Stands in for the native side of photo_manager.
 class FakeLibrary {
   FakeLibrary(int count)
@@ -76,9 +81,7 @@ class FakeLibrary {
         ids.forEach(createdAt.remove);
         return ids;
       case 'getThumb':
-        return base64Decode(
-          'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
-        );
+        return pixel;
     }
     return null;
   }

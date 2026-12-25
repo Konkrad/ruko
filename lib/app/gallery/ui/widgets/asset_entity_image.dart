@@ -75,14 +75,16 @@ class _ImageItemWidgetState extends State<ImageItemWidget> {
             children: [
               Container(color: Colors.black),
               GestureDetector(
-                onTap: () {
+                onTap: () async {
                   HapticFeedback.selectionClick();
-                  context.router.push(
+                  final trimmed = await context.router.push<bool>(
                     FSAssetRoute(
                       entity: widget.entity,
                       option: widget.option,
                     ),
                   );
+                  // The original is in the trash now, so move on.
+                  if (mounted && trimmed == true) widget.controller.swipeLeft();
                 },
                 child: AssetEntityImage(
                   key: ValueKey(widget.index),
@@ -101,14 +103,16 @@ class _ImageItemWidgetState extends State<ImageItemWidget> {
               ),
 
               if (widget.entity.type == AssetType.video)
-                Center(
-                  child: Container(
-                    padding: EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: Colors.black.withValues(alpha: 0.5),
-                      shape: BoxShape.circle,
+                IgnorePointer(
+                  child: Center(
+                    child: Container(
+                      padding: EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: Colors.black.withValues(alpha: 0.5),
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(Pixel.play, size: 24),
                     ),
-                    child: Icon(Pixel.play, size: 24),
                   ),
                 ),
               IgnorePointer(

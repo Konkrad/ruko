@@ -65,6 +65,7 @@ Routes are defined in `lib/core/router/router.dart` and **generated** into `rout
 - `CategoriesBottomSheetRoute` — modal for selecting cleanup mode
 - `TrashRoute` — review, restore or empty the trash bin
 - `FSAssetRoute` — full-screen photo/video detail
+- `TrimVideoRoute` — cut off both ends of a video, opened from the full-screen view
 
 ### App Initialization Flow
 
@@ -79,6 +80,10 @@ Routes are defined in `lib/core/router/router.dart` and **generated** into `rout
 `photo_manager` (v3.6.4) accesses the iOS photo library. `FilterOptions` in `lib/app/gallery/utils/filter_options.dart` defines preset `PMFilter` configurations. Deletion uses a native method channel (`photo_utils`) to check iOS deletability before allowing swipe-to-delete.
 
 Always delete through `deleteAssets` in `lib/app/gallery/utils/system_trash.dart`: `PhotoManager.editor.deleteWithIds` is permanent on Android. Favorites and "places" are iOS only.
+
+### Video Trimming
+
+`lib/app/gallery/utils/video_trimmer.dart` talks to our own native code over the `video_trimmer` channel: `VideoTrimmer.kt` (Media3 Transformer) and `VideoTrimmer.swift` (`AVAssetExportSession`). Both save a new video with the date and location of the original, which `photo_manager.saveVideo` can't do. The original then goes into Ruko's trash bin, so a bad trim can be undone.
 
 ### Cleanup Modes
 

@@ -46,3 +46,10 @@ kotlin {
 flutter {
     source = "../.."
 }
+
+dependencies {
+    val media3 = "1.9.2"
+    implementation("androidx.media3:media3-transformer:$media3")
+    implementation("androidx.media3:media3-container:$media3")
+    implementation("androidx.media3:media3-muxer:$media3")
+}

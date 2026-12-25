@@ -2,12 +2,16 @@ import 'package:auto_route/auto_route.dart';
 import 'package:flutter/material.dart';
 import 'package:photo_manager/photo_manager.dart';
 import 'package:photo_manager_image_provider/photo_manager_image_provider.dart';
+import 'package:pixelarticons/pixel.dart';
 import 'package:ruko/app/gallery/ui/widgets/asset_entity_image.dart';
 import 'package:ruko/app/gallery/ui/widgets/widget_zoom_fullscreen.dart';
 import 'package:ruko/core/extensions/core_extensions.dart';
+import 'package:ruko/core/router/router.gr.dart';
+import 'package:ruko/core/theme/button.dart';
 import 'package:ruko/core/widgets/common/video_player.dart';
 import 'package:ruko/core/widgets/custom_appbar.dart';
 
+/// Pops with true if the video was trimmed.
 @RoutePage()
 class FSAssetPage extends StatefulWidget {
   const FSAssetPage({
@@ -24,6 +28,22 @@ class FSAssetPage extends StatefulWidget {
 }
 
 class FSPageState extends State<FSAssetPage> {
+  bool _trimming = false;
+
+  Future<void> _trim() async {
+    // Unmounts the player, so it doesn't keep playing behind the editor.
+    setState(() => _trimming = true);
+    final trimmed = await context.router.push<bool>(
+      TrimVideoRoute(entity: widget.entity),
+    );
+    if (!mounted) return;
+    if (trimmed ?? false) {
+      context.router.maybePop(true);
+    } else {
+      setState(() => _trimming = false);
+    }
+  }
+
   Widget buildPreview() {
     if (widget.entity.type == AssetType.image) {
       return AssetEntityImage(
@@ -49,6 +69,7 @@ class FSPageState extends State<FSAssetPage> {
       ).p(all: 4).p(horizontal: 8);
     }
     if (widget.entity.type == AssetType.video) {
+      if (_trimming) return const SizedBox.shrink();
       return VideoPlayerWidget(entity: widget.entity);
     }
     throw Exception('Unsupported asset type: ${widget.entity.type}');
@@ -59,6 +80,16 @@ class FSPageState extends State<FSAssetPage> {
     return Scaffold(
       appBar: CustomAppbar(),
       backgroundColor: Colors.black,
+      bottomNavigationBar: widget.entity.type == AssetType.video
+          ? SafeArea(
+              child: StyledButton.filled(
+                title: "trim",
+                leading: Icon(Pixel.cut, color: Colors.white),
+                fullWidth: true,
+                onPressed: _trim,
+              ).p(horizontal: 12, vertical: 12),
+            )
+          : null,
       body: WidgetZoom(
         zoomWidget: Center(
           child: buildPreview(),

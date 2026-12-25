@@ -11,6 +11,7 @@ import UIKit
 
     let controller: FlutterViewController = window?.rootViewController as! FlutterViewController
     PhotoUtils.shared.setupMethodChannel(with: controller.binaryMessenger)
+    VideoTrimmer.shared.setupMethodChannel(with: controller.binaryMessenger)
 
     GeneratedPluginRegistrant.register(with: self)
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)

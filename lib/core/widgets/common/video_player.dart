@@ -33,8 +33,10 @@ class _VideoPlayerWidgetState extends State<VideoPlayerWidget> {
 
   Future<void> _loadVideo() async {
     final file = await widget.entity.file;
+    if (!mounted) return;
     _controller = VideoPlayerController.file(file!);
     await _controller!.initialize();
+    if (!mounted) return;
     setState(() {
       _aspectRatio = _controller!.value.aspectRatio;
     });

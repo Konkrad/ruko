@@ -79,15 +79,19 @@ Routes are defined in `lib/core/router/router.dart` and **generated** into `rout
 
 `photo_manager` (v3.6.4) accesses the iOS photo library. `FilterOptions` in `lib/app/gallery/utils/filter_options.dart` defines preset `PMFilter` configurations. Deletion uses a native method channel (`photo_utils`) to check iOS deletability before allowing swipe-to-delete.
 
-Always delete through `deleteAssets` in `lib/app/gallery/utils/system_trash.dart`: `PhotoManager.editor.deleteWithIds` is permanent on Android. Favorites and "places" are iOS only.
+Always delete through `deleteAssets` in `lib/app/gallery/utils/system_trash.dart`: `PhotoManager.editor.deleteWithIds` is permanent on Android. Favorites are iOS only.
 
 ### Video Trimming
 
 `lib/app/gallery/utils/video_trimmer.dart` talks to our own native code over the `video_trimmer` channel: `VideoTrimmer.kt` (Media3 Transformer) and `VideoTrimmer.swift` (`AVAssetExportSession`). Both save a new video with the date and location of the original, which `photo_manager.saveVideo` can't do. The original then goes into Ruko's trash bin, so a bad trim can be undone.
 
+### Places
+
+`PlacesCubit` groups photos by the closest town. It works offline on purpose: the app promises that nothing leaves the phone. `Towns` searches `assets/places/towns.gz`, which `tool/build_towns.py` builds from GeoNames (CC BY 4.0, credited on the about page). Android 10+ only has the location inside of each photo, so `PhotoLocations` reads it once and caches it in `HydratedBloc.storage`; videos have no location there.
+
 ### Cleanup Modes
 
-All modes feed into `GenericSwiperPage`. Modes include: By Month, By Location (geohashing via `dart_geohash`), Screenshots, Videos Only, Shuffle, Oldest First, Albums.
+All modes feed into `GenericSwiperPage`. Modes include: By Month, By Location, Screenshots, Videos Only, Shuffle, Oldest First, Albums.
 
 ## Code Generation
 

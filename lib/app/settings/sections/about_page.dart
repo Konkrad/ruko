@@ -77,6 +77,11 @@ class _AboutPageState extends State<AboutPage> {
                 subtitle:
                     'ruko only reads photos you already have on your device. it collects zero personal information, has no analytics and communicates with no external servers.',
               ),
+              const AboutItem(
+                title: 'place names',
+                subtitle:
+                    'looked up on your phone, in a list of towns from geonames.org (cc by 4.0).',
+              ),
               GestureDetector(
                 onTap: _onVersionTap,
                 behavior: HitTestBehavior.opaque,

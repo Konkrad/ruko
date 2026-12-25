@@ -3,7 +3,7 @@
     <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
     <!-- Lets users grant access to selected photos only (Android 14+). -->
     <uses-permission android:name="android.permission.READ_MEDIA_VISUAL_USER_SELECTED" />
-    <!-- Keeps the location when trimming a video. -->
+    <!-- Groups photos by place, and keeps the location when trimming a video. -->
     <uses-permission android:name="android.permission.ACCESS_MEDIA_LOCATION" />
     <!-- Needed to delete photos on Android 9 and older. -->
     <uses-permission

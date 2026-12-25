@@ -22,6 +22,7 @@ class FakeLibrary {
   }
 
   final Map<String, int> createdAt;
+  final Map<String, (double, double)> locations = {};
   final List<List<String>> deleteRequests = [];
   bool hasAccess = true;
   bool failDelete = false;
@@ -41,6 +42,8 @@ class FakeLibrary {
     'createDt': createdAt[id],
     'modifiedDt': createdAt[id],
     'favorite': false,
+    'lat': locations[id]?.$1 ?? 0.0,
+    'lng': locations[id]?.$2 ?? 0.0,
   };
 
   AssetEntity asset(String id) => AssetEntity(

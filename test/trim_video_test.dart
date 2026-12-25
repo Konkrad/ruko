@@ -15,6 +15,7 @@ import 'package:ruko/app/gallery/ui/widgets/trim_bar.dart';
 import 'package:ruko/core/router/router.gr.dart';
 import 'package:ruko/core/theme/button.dart';
 import 'package:ruko/core/theme/theme_data.dart';
+import 'package:video_player/video_player.dart';
 import 'package:video_player_platform_interface/video_player_platform_interface.dart';
 
 import 'fake_library.dart';
@@ -72,10 +73,10 @@ class FakePlayer extends VideoPlayerPlatform {
   @override
   Future<void> setPlaybackSpeed(int playerId, double speed) async {}
   @override
-  Widget buildView(int playerId) => const SizedBox.expand();
+  Widget buildView(int playerId) => const ColoredBox(color: Colors.black);
   @override
   Widget buildViewWithOptions(VideoViewOptions options) =>
-      const SizedBox.expand();
+      const ColoredBox(color: Colors.black);
 }
 
 /// photo_manager only provides files on phones.
@@ -212,9 +213,32 @@ void main() {
     await settle(tester);
     expect(
       player.positions.values.single.inMilliseconds,
-      closeTo(2000, 50),
-      reason: 'plays from the new start',
+      closeTo(4000, 50),
+      reason: 'plays the last seconds',
     );
+    expect(player.playing, isNotEmpty);
+
+    // They repeat until playback is restarted.
+    Future<void> playToEnd() async {
+      player.positions[player.positions.keys.single] = const Duration(
+        milliseconds: 7100,
+      );
+      await settle(tester);
+    }
+
+    await playToEnd();
+    expect(player.positions.values.single.inMilliseconds, closeTo(4000, 50));
+    await tester.tapAt(tester.getCenter(find.byType(VideoPlayer)));
+    await tester.pump();
+    expect(player.playing, isEmpty);
+    await tester.tapAt(tester.getCenter(find.byType(VideoPlayer)));
+    await playToEnd();
+    expect(player.positions.values.single.inMilliseconds, closeTo(2000, 50));
+
+    await tester.tap(find.byTooltip('end earlier'));
+    await settle(tester);
+    expect(player.positions.values.single.inMilliseconds, closeTo(3800, 50));
+    await tester.tap(find.byTooltip('end later'));
 
     await tester.tap(find.byTooltip('start later'));
     await settle(tester);

@@ -24,7 +24,7 @@ class AlbumsPage extends StatelessWidget {
         itemCount: albums.length,
         itemBuilder: (context, index) {
           final album = albums[index];
-          final asset = album.previewAssets.first;
+          final asset = album.previewAssets.firstOrNull;
           final second = album.previewAssets.elementAtOrNull(1);
 
           return PhotosCard(

@@ -1,7 +1,9 @@
 import 'package:auto_route/auto_route.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:pixelarticons/pixel.dart';
+import 'package:ruko/app/gallery/cubit/albums_cubit.dart';
 import 'package:ruko/core/router/router.gr.dart';
 import 'package:ruko/core/theme/modals/scrollable_sheet_page.dart';
 import 'package:ruko/core/theme/text_extension.dart';
@@ -12,12 +14,24 @@ class CategoriesBottomSheetPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final camera = context.watch<AlbumsCubit>().state.camera;
     return ScrollableSheetPage(
       child: SingleChildScrollView(
         child: SafeArea(
           child: Column(
             spacing: 8,
             children: [
+              if (camera != null)
+                ListTile(
+                  leading: Icon(Pixel.camera),
+                  title: const Text("camera").bodySmall(),
+                  onTap: () {
+                    HapticFeedback.selectionClick();
+                    context.router.push(
+                      GenericSwiperRoute(title: camera.name, path: camera.path),
+                    );
+                  },
+                ),
               ListTile(
                 leading: Icon(Pixel.calendar),
                 title: const Text("months").bodySmall(),

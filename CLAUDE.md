@@ -96,7 +96,7 @@ With `stack: true`, `AssetsPaginatorCubit` compares neighbours taken within a mi
 
 ### Cleanup Modes
 
-All modes feed into `GenericSwiperPage`. Modes include: By Month, By Location, Screenshots, Videos Only, Shuffle, Oldest First, Albums.
+All modes feed into `GenericSwiperPage`. Modes include: Camera (Android), By Month, By Location, Screenshots, Videos Only, Shuffle, Oldest First, Albums.
 
 ## Code Generation
 

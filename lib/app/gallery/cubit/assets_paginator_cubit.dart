@@ -239,4 +239,10 @@ class AssetPaginator extends Paginator<AssetEntity> {
   Future<List<AssetEntity>> fetch(int page) async =>
       source?.skip(page * pageSize).take(pageSize).toList() ??
       await path.getAllDeletableAssets(page: page, size: pageSize);
+
+  /// Pages can have gaps, as photos that are gone or can't be deleted are
+  /// left out.
+  @override
+  Future<bool> isLastPage(int page, List<AssetEntity> items) async =>
+      (page + 1) * pageSize >= (source?.length ?? await path.assetCountAsync);
 }

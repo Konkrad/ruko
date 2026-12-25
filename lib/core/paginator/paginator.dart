@@ -18,6 +18,10 @@ abstract class Paginator<T> {
   }) : _currentPage = currentPage;
 
   Future<List<T>> fetch(int page);
+
+  Future<bool> isLastPage(int page, List<T> items) async =>
+      items.length < pageSize;
+
   final StreamController<PaginatorStatus> _controller = StreamController();
   Stream<PaginatorStatus> get statusStream => _controller.stream;
   bool _hasReachedMax = false;
@@ -50,7 +54,7 @@ abstract class Paginator<T> {
                 : PaginatorStatus.loadingMore,
           );
           final items = await fetch(_currentPage);
-          if (items.length < pageSize) {
+          if (await isLastPage(_currentPage, items)) {
             _hasReachedMax = true;
             _changeStatus(PaginatorStatus.reachedMax);
             return items;

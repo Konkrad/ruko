@@ -23,6 +23,27 @@ class AlbumsCubit extends Cubit<AlbumsState> {
     return !permissionState.hasAccess;
   }
 
+  /// Empty if the photos can't be loaded, which is no reason to hide the album.
+  Future<List<AssetEntity>> _loadPreview(AssetPathEntity path) async {
+    try {
+      final assets = await path.getAllDeletableAssets(page: 0, size: 5);
+      if (assets.isNotEmpty) return assets;
+      // The newest ones can be gone from the device already.
+      return await path.getAllDeletableAssets(page: 0, size: 100);
+    } catch (e, st) {
+      ErrorLogger.instance.capture(
+        message: 'Failed to load album preview assets.',
+        source: ErrorSource.manual,
+        severity: ErrorSeverity.warning,
+        error: e,
+        stackTrace: st,
+        context: 'AlbumsCubit.loadAlbums',
+        metadata: {'album': path.name},
+      );
+      return [];
+    }
+  }
+
   Future<void> loadAlbums() async {
     if (await hasRestrictedPermission()) {
       ErrorLogger.instance.capture(
@@ -45,19 +66,18 @@ class AlbumsCubit extends Cubit<AlbumsState> {
       List<Album> albums = [];
       for (final path in paths) {
         try {
-          final assets = await path.getAllDeletableAssets(page: 0, size: 5);
-          if (assets.isEmpty) continue;
           final assetCount = await path.assetCountAsync;
+          if (assetCount == 0) continue;
           albums.add(
             Album(
               path: path,
-              previewAssets: assets,
+              previewAssets: await _loadPreview(path),
               assetCount: assetCount,
             ),
           );
         } catch (e, st) {
           ErrorLogger.instance.capture(
-            message: 'Failed to load album preview assets.',
+            message: 'Failed to load album.',
             source: ErrorSource.manual,
             severity: ErrorSeverity.warning,
             error: e,
@@ -68,6 +88,16 @@ class AlbumsCubit extends Cubit<AlbumsState> {
         }
       }
 
+      // Android lists them in no particular order.
+      int rank(Album album) => album.isDefaultAlbum
+          ? 0
+          : album.isCamera
+          ? 1
+          : 2;
+      albums.sort((a, b) {
+        final byRank = rank(a).compareTo(rank(b));
+        return byRank != 0 ? byRank : b.assetCount.compareTo(a.assetCount);
+      });
       emit(state.copyWith(albums: albums, status: TaskStatus.success));
     } catch (e, st) {
       ErrorLogger.instance.capture(

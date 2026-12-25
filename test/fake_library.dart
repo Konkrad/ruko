@@ -34,6 +34,12 @@ class FakeLibrary {
   final Map<String, int> createdAt;
   final Map<String, Uint8List> pictures = {};
   final Map<String, (double, double)> locations = {};
+
+  /// Name -> photos, besides the one with all of them.
+  final Map<String, List<String>> albums = {};
+
+  /// Photos that are still listed, but gone from the device.
+  final Set<String> missing = {};
   final List<List<String>> deleteRequests = [];
   bool hasAccess = true;
 
@@ -59,6 +65,8 @@ class FakeLibrary {
     'lat': locations[id]?.$1 ?? 0.0,
     'lng': locations[id]?.$2 ?? 0.0,
   };
+
+  Iterable<String> _idsOf(String album) => albums[album] ?? createdAt.keys;
 
   AssetEntity asset(String id) => AssetEntity(
     id: id,
@@ -91,18 +99,26 @@ class FakeLibrary {
                 'assetCount': createdAt.length,
                 'isAll': true,
               },
+            if (args['onlyAll'] != true)
+              for (final MapEntry(key: name, value: ids) in albums.entries)
+                {
+                  'id': name,
+                  'name': name,
+                  'assetCount': ids.length,
+                  'isAll': false,
+                },
           ],
         };
       case 'getAssetCountFromPath':
-        return createdAt.length;
+        return _idsOf(args['id']).length;
       case 'fetchPathProperties':
         return null;
       case 'getAssetListPaged':
         final int page = args['page'], size = args['size'];
         return {
           'data': [
-            for (final id in createdAt.keys.skip(page * size).take(size))
-              _asset(id),
+            for (final id in _idsOf(args['id']).skip(page * size).take(size))
+              if (!missing.contains(id)) _asset(id),
           ],
         };
       case 'fetchEntityProperties':

@@ -11,6 +11,9 @@ class AlbumsState with _$AlbumsState {
   Album? get defaultAlbum {
     return albums.firstWhereOrNull((album) => album.isDefaultAlbum);
   }
+
+  /// The folder of the camera app, which only Android has.
+  Album? get camera => albums.firstWhereOrNull((album) => album.isCamera);
 }
 
 class Album {
@@ -27,4 +30,5 @@ class Album {
   String get id => path.id;
   String get name => path.name;
   bool get isDefaultAlbum => path.isAll;
+  bool get isCamera => !path.isAll && name.toLowerCase() == 'camera';
 }

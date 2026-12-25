@@ -30,11 +30,17 @@ class TrimVideoPage extends StatefulWidget {
 }
 
 class _TrimVideoPageState extends State<TrimVideoPage> {
+  /// How much to play after moving the end.
+  static const _endPreview = Duration(seconds: 3);
+
   VideoPlayerController? _controller;
   List<Uint8List> _frames = [];
   Duration _start = Duration.zero;
   Duration _end = Duration.zero;
   bool _failed = false;
+
+  /// Where to play from after moving a handle, and when reaching the end.
+  Duration _playFrom = Duration.zero;
   bool _saving = false;
   bool _seeking = false;
   Duration? _nextSeek;
@@ -98,7 +104,7 @@ class _TrimVideoPageState extends State<TrimVideoPage> {
   void _onTick() {
     if (!mounted || _seeking) return;
     final value = _controller!.value;
-    // Loop the selected part.
+    // Loop the part that is looked at.
     if ((value.isPlaying && value.position >= _end) || value.isCompleted) {
       _playSelection();
     }
@@ -119,13 +125,14 @@ class _TrimVideoPageState extends State<TrimVideoPage> {
   }
 
   Future<void> _playSelection() async {
-    await _seek(_start);
+    await _seek(_playFrom);
     if (mounted && !_saving) await _controller!.play();
   }
 
   void _setStart(Duration value) {
     final max = _end - minTrimLength;
     setState(() => _start = _clamp(value, Duration.zero, max));
+    _playFrom = _start;
     _controller!.pause();
     _seek(_start);
   }
@@ -133,9 +140,20 @@ class _TrimVideoPageState extends State<TrimVideoPage> {
   void _setEnd(Duration value) {
     final min = _start + minTrimLength;
     setState(() => _end = _clamp(value, min, _duration));
+    _playFrom = _clamp(_end - _endPreview, _start, _end);
     _controller!.pause();
     // Shows the last frame that is kept, and doesn't run into the end.
     _seek(_end - const Duration(milliseconds: 100));
+  }
+
+  void _togglePlaying() {
+    if (_controller!.value.isPlaying) {
+      _controller!.pause();
+    } else {
+      // Back to looping everything that is kept.
+      _playFrom = _start;
+      _controller!.play();
+    }
   }
 
   Duration _clamp(Duration value, Duration min, Duration max) {
@@ -195,10 +213,7 @@ class _TrimVideoPageState extends State<TrimVideoPage> {
       children: [
         Expanded(
           child: GestureDetector(
-            onTap: _saving
-                ? null
-                : () =>
-                      value.isPlaying ? controller.pause() : controller.play(),
+            onTap: _saving ? null : _togglePlaying,
             child: Center(
               child: AspectRatio(
                 aspectRatio: value.aspectRatio,
@@ -226,8 +241,22 @@ class _TrimVideoPageState extends State<TrimVideoPage> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    _Stepper(label: "start", value: _start, onStep: _setStart),
-                    _Stepper(label: "end", value: _end, onStep: _setEnd),
+                    _Stepper(
+                      label: "start",
+                      value: _start,
+                      onStep: (value) {
+                        _setStart(value);
+                        _playSelection();
+                      },
+                    ),
+                    _Stepper(
+                      label: "end",
+                      value: _end,
+                      onStep: (value) {
+                        _setEnd(value);
+                        _playSelection();
+                      },
+                    ),
                   ],
                 ),
               ],

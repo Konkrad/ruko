@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:photo_manager/photo_manager.dart';
 import 'package:photo_manager_image_provider/photo_manager_image_provider.dart';
+import 'package:pixelarticons/pixel.dart';
 import 'package:ruko/core/extensions/core_extensions.dart';
 import 'package:ruko/core/theme/text_extension.dart';
 
@@ -18,12 +19,15 @@ class PhotosCard extends StatelessWidget {
   final String? title;
   final String? subtitle;
   final AssetEntity? secondary;
-  final AssetEntity asset;
+
+  /// Null if there is no preview.
+  final AssetEntity? asset;
   final int length;
   final void Function()? onTap;
 
   @override
   Widget build(BuildContext context) {
+    final asset = this.asset;
     return GestureDetector(
       onTap: () {
         onTap?.call();
@@ -31,7 +35,7 @@ class PhotosCard extends StatelessWidget {
       child: Stack(
         fit: StackFit.expand,
         children: [
-          if (secondary != null)
+          if (asset != null && secondary != null)
             Transform.rotate(
               angle: 0.02,
               child: Transform.translate(
@@ -64,13 +68,15 @@ class PhotosCard extends StatelessWidget {
                 strokeAlign: BorderSide.strokeAlignOutside,
               ),
             ),
-            child: AssetEntityImage(
-              asset,
-              isOriginal: false,
-              fit: BoxFit.cover,
-              thumbnailFormat: ThumbnailFormat.jpeg,
-              thumbnailSize: ThumbnailSize(720, 1560),
-            ),
+            child: asset == null
+                ? const Icon(Pixel.image, size: 48, color: Colors.white)
+                : AssetEntityImage(
+                    asset,
+                    isOriginal: false,
+                    fit: BoxFit.cover,
+                    thumbnailFormat: ThumbnailFormat.jpeg,
+                    thumbnailSize: ThumbnailSize(720, 1560),
+                  ),
           ),
           Align(
             alignment: Alignment.bottomCenter,

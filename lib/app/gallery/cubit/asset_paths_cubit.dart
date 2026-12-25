@@ -24,13 +24,13 @@ class AssetPathsCubit extends Cubit<AssetPathsState> {
     final paths = await PhotoManager.getAssetPathList(
       onlyAll: onlyAll,
       filterOption: _filterOptionGroup,
-      type: RequestType.all,
+      type: RequestType.common,
     );
 
     final defaultReversedPath = await PhotoManager.getAssetPathList(
       onlyAll: true,
       filterOption: FilterOptions.createdAtAsc,
-      type: RequestType.all,
+      type: RequestType.common,
     );
 
     final videosOnlyPath = await PhotoManager.getAssetPathList(

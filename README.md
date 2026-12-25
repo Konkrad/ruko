@@ -43,13 +43,14 @@ Ruko helps you clean your camera roll. Inspired by the familiar swipe mechanics 
 
 ### 🎮 Intuitive Gestures
 
-- **👈 Swipe Left**: Delete photo/video
+- **👈 Swipe Left**: Move photo/video to Ruko's trash bin
 - **👉 Swipe Right**: Keep photo/video  
 - **🔍 Tap**: View full-screen with metadata
 
 ### 🎯 Smart Features
 
 - **🔄 Undo Support**: Accidentally deleted? No problem!
+- **🗑️ Trash Bin**: Review and restore before anything is deleted from your phone
 
 ---
 

@@ -7,6 +7,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:photo_manager/photo_manager.dart';
 import 'package:ruko/app/gallery/cubit/albums_cubit.dart';
 import 'package:ruko/app/gallery/cubit/assets_paginator_cubit.dart';
+import 'package:ruko/app/gallery/cubit/trash_cubit.dart';
 import 'package:ruko/app/gallery/ui/widgets/photos_card.dart';
 import 'package:ruko/core/extensions/core_extensions.dart';
 import 'package:ruko/core/router/router.gr.dart';
@@ -47,6 +48,7 @@ class MonthsPageState extends State<MonthsPage> {
           return BlocProvider(
             create: (context) => AssetsPaginatorCubit(
               album.path,
+              trash: context.read<TrashCubit>(),
               pageSize: album.assetCount.clamp(0, 25000),
             )..loadNextPage(),
             child: BlocBuilder<AssetsPaginatorCubit, AssetsPaginatorState>(

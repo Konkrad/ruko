@@ -1,14 +1,13 @@
 import 'package:auto_route/auto_route.dart';
 import 'package:flutter/material.dart';
 import 'package:pixelarticons/pixel.dart';
+import 'package:ruko/app/gallery/ui/widgets/trash_button.dart';
 import 'package:ruko/core/extensions/core_extensions.dart';
 import 'package:ruko/core/router/router.gr.dart';
 import 'package:ruko/core/theme/button.dart';
 
 class HomeAppbar extends StatelessWidget implements PreferredSizeWidget {
-  const HomeAppbar({super.key, this.onDelete});
-
-  final Function(List<String>)? onDelete;
+  const HomeAppbar({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -36,6 +35,7 @@ class HomeAppbar extends StatelessWidget implements PreferredSizeWidget {
                   },
                 ),
                 Spacer(),
+                const TrashButton(),
                 StyledButton.icon(
                   icon: Pixel.folder,
                   onPressed: () {

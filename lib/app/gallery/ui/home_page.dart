@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:ruko/app/gallery/cubit/asset_paths_cubit.dart';
 import 'package:ruko/app/gallery/cubit/assets_paginator_cubit.dart';
+import 'package:ruko/app/gallery/cubit/trash_cubit.dart';
 import 'package:ruko/app/gallery/ui/widgets/appbars/home_appbar.dart';
 import 'package:ruko/app/gallery/ui/widgets/swiper/swiper.dart';
 
@@ -29,8 +30,10 @@ class _HomePageState extends State<HomePage> {
             return const SizedBox.shrink();
           }
           return BlocProvider(
-            create: (context) =>
-                AssetsPaginatorCubit(defaultPath)..loadNextPage(),
+            create: (context) => AssetsPaginatorCubit(
+              defaultPath,
+              trash: context.read<TrashCubit>(),
+            )..loadNextPage(),
             child: BlocBuilder<AssetsPaginatorCubit, AssetsPaginatorState>(
               buildWhen: (prev, next) =>
                   prev.assets.length != next.assets.length,

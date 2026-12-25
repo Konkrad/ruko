@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/services.dart';
 import 'package:photo_manager/photo_manager.dart';
 import 'package:ruko/core/error_logger/error_log.dart';
@@ -6,6 +8,8 @@ import 'package:ruko/core/error_logger/error_logger.dart';
 const platform = MethodChannel('photo_utils');
 
 Future<List<String>> getDeletableIds(List<String> ids) async {
+  // Only iOS has assets that can't be deleted, like synced or shared ones.
+  if (!Platform.isIOS) return ids;
   try {
     final List<dynamic> result = await platform.invokeMethod('isDeletable', {
       'ids': ids,

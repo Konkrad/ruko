@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:photo_manager/photo_manager.dart';
 import 'package:ruko/app/gallery/cubit/assets_paginator_cubit.dart';
+import 'package:ruko/app/gallery/cubit/trash_cubit.dart';
 import 'package:ruko/app/gallery/ui/widgets/swiper/swiper.dart';
 import 'package:ruko/core/widgets/custom_appbar.dart';
 
@@ -27,6 +28,7 @@ class GenericSwiperPage extends StatelessWidget {
         create: (context) {
           final cubit = AssetsPaginatorCubit(
             path,
+            trash: context.read<TrashCubit>(),
             initialAssets: initialAssets,
           );
           if (initialAssets.isEmpty) {

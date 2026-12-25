@@ -62,6 +62,7 @@ class AppRouter extends RootStackRouter {
           opaque: false,
           transitionsBuilder: fadeTransition,
         ),
+        CustomRoute(page: TrashRoute.page, transitionsBuilder: fadeTransition),
         CustomRoute(
           page: AboutRoute.page,
           transitionsBuilder: fadeTransition,

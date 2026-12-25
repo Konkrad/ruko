@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:bloc/bloc.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:photo_manager/photo_manager.dart';
+import 'package:ruko/app/gallery/cubit/trash_cubit.dart';
 import 'package:ruko/app/gallery/utils/get_deletable_assets.dart';
 import 'package:ruko/core/error_logger/error_log.dart';
 import 'package:ruko/core/error_logger/error_logger.dart';
@@ -12,18 +15,30 @@ part 'assets_paginator_state.dart';
 class AssetsPaginatorCubit extends Cubit<AssetsPaginatorState> {
   AssetsPaginatorCubit(
     this.path, {
+    required this.trash,
     List<AssetEntity> initialAssets = const [],
     int? pageSize,
     this.shuffle = false,
   }) : pageSize = pageSize ?? 50,
-       super(AssetsPaginatorState(assets: initialAssets)) {
+       super(
+         AssetsPaginatorState(
+           assets: initialAssets
+               .where((e) => !trash.state.contains(e.id))
+               .toList(),
+         ),
+       ) {
     _setupPaginatorListener();
+    _deletions = trash.deletions.listen(removeAssets);
   }
 
   final AssetPathEntity path;
+  final TrashCubit trash;
   final int pageSize;
   final bool shuffle;
   late final paginator = AssetPaginator(path: path, pageSize: pageSize);
+
+  late final StreamSubscription<Set<String>> _deletions;
+  bool _loading = false;
 
   void _setupPaginatorListener() {
     paginator.statusStream.listen(
@@ -35,9 +50,21 @@ class AssetsPaginatorCubit extends Cubit<AssetsPaginatorState> {
   }
 
   Future<void> loadNextPage() async {
-    if (state.reachedMax) return;
+    if (_loading || paginator.hasReachedMax) return;
+    _loading = true;
     try {
-      final items = [...await paginator.fetchNextPage()];
+      final known = {for (final asset in state.assets) asset.id};
+      final items = <AssetEntity>[];
+      // A page can consist entirely of assets that are in the trash.
+      while (items.isEmpty && !paginator.hasReachedMax) {
+        final page = await paginator.fetchNextPage();
+        if (isClosed || paginator.status == PaginatorStatus.error) return;
+        items.addAll(
+          page.where(
+            (e) => !known.contains(e.id) && !trash.state.contains(e.id),
+          ),
+        );
+      }
       if (shuffle) {
         items.shuffle();
       }
@@ -57,17 +84,20 @@ class AssetsPaginatorCubit extends Cubit<AssetsPaginatorState> {
         context: 'AssetsPaginatorCubit.loadNextPage',
         metadata: {'album': path.name, 'page': paginator.currentPage},
       );
+    } finally {
+      _loading = false;
     }
   }
 
-  void removeAssets(List<String> ids) {
+  void removeAssets(Set<String> ids) {
     final assets = state.assets.where((e) => !ids.contains(e.id)).toList();
     emit(state.copyWith(assets: assets));
+    // Deleting shifts the pages, so start over; known assets are skipped.
+    paginator.reset();
   }
 
   void indexChanged(int index) {
-    final pageFromIndex = ((index + pageSize / 2) / pageSize).floor() + 1;
-    if (pageFromIndex > (state.currentPage ?? 0)) {
+    if (index >= state.assets.length - pageSize / 2) {
       loadNextPage();
     }
   }
@@ -100,6 +130,7 @@ class AssetsPaginatorCubit extends Cubit<AssetsPaginatorState> {
 
   @override
   Future<void> close() {
+    _deletions.cancel();
     paginator.dispose();
     return super.close();
   }

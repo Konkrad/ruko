@@ -27,6 +27,9 @@ flutter build ipa --obfuscate --split-debug-info=debug-info --target=lib/main_pr
 
 # Lint (no separate lint command — analysis runs via IDE or)
 flutter analyze
+
+# Tests (photo library faked in test/fake_library.dart)
+flutter test
 ```
 
 **Entry points:** `lib/main_development.dart` and `lib/main_production.dart` (build flavors: development, staging, production via `lib/core/flavors.dart`).
@@ -48,9 +51,9 @@ Core/Infra       → lib/core/               (DI, routing, theme, utilities)
 | `AlbumsCubit` | Root (preloaded, `lazy: false`) | Album list with thumbnails |
 | `AssetPathsCubit` | Root | Album path entities from photo library |
 | `AssetsPaginatorCubit` | Per swiper page | Thread-safe paginated photo stream (uses `Mutex`) |
-| `ImageDeleteCubit` | Per swiper page | Track marked-for-deletion assets, undo support |
+| `TrashCubit` | Root, persisted | Ruko's own trash bin: swiped away assets, untouched on the device until the bin is emptied |
 
-All states are immutable via `freezed`. `hydrated_bloc` persists state across restarts.
+All states are immutable via `freezed`. `hydrated_bloc` persists `TrashCubit` across restarts.
 
 ### Navigation (`auto_route`)
 
@@ -60,6 +63,7 @@ Routes are defined in `lib/core/router/router.dart` and **generated** into `rout
 - `HomeRoute` → default all-photos swiper
 - `GenericSwiperRoute` — reusable swiper for any album (albums, shuffled, videos, old-first, etc.)
 - `CategoriesBottomSheetRoute` — modal for selecting cleanup mode
+- `TrashRoute` — review, restore or empty the trash bin
 - `FSAssetRoute` — full-screen photo/video detail
 
 ### App Initialization Flow
@@ -73,6 +77,8 @@ Routes are defined in `lib/core/router/router.dart` and **generated** into `rout
 ### Photo Library Integration
 
 `photo_manager` (v3.6.4) accesses the iOS photo library. `FilterOptions` in `lib/app/gallery/utils/filter_options.dart` defines preset `PMFilter` configurations. Deletion uses a native method channel (`photo_utils`) to check iOS deletability before allowing swipe-to-delete.
+
+Always delete through `deleteAssets` in `lib/app/gallery/utils/system_trash.dart`: `PhotoManager.editor.deleteWithIds` is permanent on Android. Favorites and "places" are iOS only.
 
 ### Cleanup Modes
 

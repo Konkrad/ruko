@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:auto_route/auto_route.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -26,14 +28,16 @@ class CategoriesBottomSheetPage extends StatelessWidget {
                   context.router.push(const MonthsRoute());
                 },
               ),
-              ListTile(
-                leading: Icon(Pixel.map),
-                title: const Text("places").bodySmall(),
-                onTap: () {
-                  HapticFeedback.selectionClick();
-                  context.router.push(const LocationsRoute());
-                },
-              ),
+              // Android 10+ doesn't expose photo locations in the library.
+              if (Platform.isIOS)
+                ListTile(
+                  leading: Icon(Pixel.map),
+                  title: const Text("places").bodySmall(),
+                  onTap: () {
+                    HapticFeedback.selectionClick();
+                    context.router.push(const LocationsRoute());
+                  },
+                ),
               ListTile(
                 leading: Icon(Pixel.shuffle),
                 title: const Text("shuffled").bodySmall(),

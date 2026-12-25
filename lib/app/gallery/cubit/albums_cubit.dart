@@ -38,7 +38,7 @@ class AlbumsCubit extends Cubit<AlbumsState> {
     try {
       final paths = await PhotoManager.getAssetPathList(
         onlyAll: false,
-        type: RequestType.all,
+        type: RequestType.common,
         filterOption: FilterOptions.createdAtDesc,
       );
 

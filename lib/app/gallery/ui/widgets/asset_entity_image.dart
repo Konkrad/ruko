@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:auto_route/auto_route.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -258,42 +260,47 @@ class _ImageItemWidgetState extends State<ImageItemWidget> {
                   ),
                 ),
               ),
-              Align(
-                alignment: Alignment.bottomCenter,
-                child: Padding(
-                  padding: const EdgeInsets.all(0.0),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.end,
-                    children: [
-                      BlocSelector<
-                        AssetsPaginatorCubit,
-                        AssetsPaginatorState,
-                        AssetEntity
-                      >(
-                        selector: (state) => state.assets.firstWhere(
-                          (element) => element.id == widget.entity.id,
-                        ),
-                        builder: (context, state) {
-                          return IconButton(
-                            onPressed: () {
-                              HapticFeedback.selectionClick();
+              // photo_manager can only change favorites on iOS.
+              if (Platform.isIOS)
+                Align(
+                  alignment: Alignment.bottomCenter,
+                  child: Padding(
+                    padding: const EdgeInsets.all(0.0),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: [
+                        BlocSelector<
+                          AssetsPaginatorCubit,
+                          AssetsPaginatorState,
+                          AssetEntity
+                        >(
+                          selector: (state) => state.assets.firstWhere(
+                            (element) => element.id == widget.entity.id,
+                            orElse: () => widget.entity,
+                          ),
+                          builder: (context, state) {
+                            return IconButton(
+                              onPressed: () {
+                                HapticFeedback.selectionClick();
 
-                              context
-                                  .read<AssetsPaginatorCubit>()
-                                  .toggleFavoriteAsset(widget.entity.id);
-                            },
-                            icon: SvgPicture.string(
-                              state.isFavorite ? filledHeartSvg : emptyHeartSvg,
-                              width: 24,
-                              height: 24,
-                            ),
-                          );
-                        },
-                      ),
-                    ],
+                                context
+                                    .read<AssetsPaginatorCubit>()
+                                    .toggleFavoriteAsset(widget.entity.id);
+                              },
+                              icon: SvgPicture.string(
+                                state.isFavorite
+                                    ? filledHeartSvg
+                                    : emptyHeartSvg,
+                                width: 24,
+                                height: 24,
+                              ),
+                            );
+                          },
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-              ),
             ],
           ),
         ),

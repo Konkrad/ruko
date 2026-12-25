@@ -1,0 +1,102 @@
+import 'dart:convert';
+
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:hydrated_bloc/hydrated_bloc.dart';
+import 'package:photo_manager/photo_manager.dart';
+
+/// Stands in for the native side of photo_manager.
+class FakeLibrary {
+  FakeLibrary(int count)
+    : createdAt = {for (var i = 0; i < count; i++) '$i': 1000 + i} {
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(
+          const MethodChannel('com.fluttercandies/photo_manager'),
+          _handle,
+        );
+  }
+
+  final Map<String, int> createdAt;
+  final List<List<String>> deleteRequests = [];
+  bool hasAccess = true;
+  bool failDelete = false;
+
+  /// How many delete dialogs the user accepts before cancelling.
+  int acceptedDeletes = 1000;
+
+  final path = AssetPathEntity(id: 'all', name: 'all', isAll: true);
+
+  Map<String, dynamic> _asset(String id) => {
+    'id': id,
+    'type': AssetType.image.index,
+    'width': 10,
+    'height': 10,
+    'duration': 0,
+    'orientation': 0,
+    'createDt': createdAt[id],
+    'modifiedDt': createdAt[id],
+    'favorite': false,
+  };
+
+  AssetEntity asset(String id) => AssetEntity(
+    id: id,
+    typeInt: AssetType.image.index,
+    width: 10,
+    height: 10,
+    createDateSecond: createdAt[id],
+  );
+
+  Future<Object?> _handle(MethodCall call) async {
+    final args = call.arguments;
+    switch (call.method) {
+      case 'getPermissionState':
+        return hasAccess
+            ? PermissionState.authorized.index
+            : PermissionState.denied.index;
+      case 'getAssetCountFromPath':
+        return createdAt.length;
+      case 'fetchPathProperties':
+        return null;
+      case 'getAssetListPaged':
+        final int page = args['page'], size = args['size'];
+        return {
+          'data': [
+            for (final id in createdAt.keys.skip(page * size).take(size))
+              _asset(id),
+          ],
+        };
+      case 'fetchEntityProperties':
+        final id = args['id'] as String;
+        return createdAt.containsKey(id) ? _asset(id) : null;
+      case 'deleteWithIds':
+        if (failDelete) throw PlatformException(code: 'failed');
+        final ids = (args['ids'] as List).cast<String>();
+        deleteRequests.add(ids);
+        if (deleteRequests.length > acceptedDeletes) return <String>[];
+        ids.forEach(createdAt.remove);
+        return ids;
+      case 'getThumb':
+        return base64Decode(
+          'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+        );
+    }
+    return null;
+  }
+}
+
+class MemoryStorage implements Storage {
+  final Map<String, String> data = {};
+
+  // Encoding like the real storage catches values that aren't JSON.
+  @override
+  dynamic read(String key) => data[key] == null ? null : jsonDecode(data[key]!);
+  @override
+  Future<void> write(String key, dynamic value) async =>
+      data[key] = jsonEncode(value);
+  @override
+  Future<void> delete(String key) async => data.remove(key);
+  @override
+  Future<void> clear() async => data.clear();
+  @override
+  Future<void> close() async {}
+}

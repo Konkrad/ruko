@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:auto_route/auto_route.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:permission_handler/permission_handler.dart';
+import 'package:photo_manager/photo_manager.dart';
 import 'package:ruko/app/gallery/cubit/asset_paths_cubit.dart';
 import 'package:ruko/core/error_logger/error_log.dart';
 import 'package:ruko/core/error_logger/error_logger.dart';
@@ -24,8 +24,10 @@ class _SplashScreenPageState extends State<SplashScreenPage> {
     scheduleMicrotask(() async {
       try {
         // await Bootstrap.instance.initialize();
-        final status = await Permission.photos.status;
-        if (status.isGranted) {
+        final permission = await PhotoManager.getPermissionState(
+          requestOption: const PermissionRequestOption(),
+        );
+        if (permission.hasAccess) {
           if (!mounted) return;
           await context.read<AssetPathsCubit>().loadPaths();
           if (!mounted) return;

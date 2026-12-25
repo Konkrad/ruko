@@ -25,6 +25,9 @@ class FakeLibrary {
   final Map<String, (double, double)> locations = {};
   final List<List<String>> deleteRequests = [];
   bool hasAccess = true;
+
+  /// Whether the user only shared some photos.
+  bool limited = false;
   bool failDelete = false;
 
   /// How many delete dialogs the user accepts before cancelling.
@@ -58,9 +61,27 @@ class FakeLibrary {
     final args = call.arguments;
     switch (call.method) {
       case 'getPermissionState':
-        return hasAccess
-            ? PermissionState.authorized.index
-            : PermissionState.denied.index;
+      case 'requestPermissionExtend':
+        if (call.method == 'requestPermissionExtend') hasAccess = true;
+        return (!hasAccess
+                ? PermissionState.denied
+                : limited
+                ? PermissionState.limited
+                : PermissionState.authorized)
+            .index;
+      case 'getAssetPathList':
+        // Like Android, this leaves out empty albums. There are no videos.
+        return {
+          'data': [
+            if (args['type'] != RequestType.video.value)
+              {
+                'id': path.id,
+                'name': path.name,
+                'assetCount': createdAt.length,
+                'isAll': true,
+              },
+          ],
+        };
       case 'getAssetCountFromPath':
         return createdAt.length;
       case 'fetchPathProperties':

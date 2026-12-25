@@ -5,6 +5,7 @@ import 'package:ruko/app/gallery/cubit/asset_paths_cubit.dart';
 import 'package:ruko/app/gallery/cubit/assets_paginator_cubit.dart';
 import 'package:ruko/app/gallery/cubit/trash_cubit.dart';
 import 'package:ruko/app/gallery/ui/widgets/appbars/home_appbar.dart';
+import 'package:ruko/app/gallery/ui/widgets/limited_access_banner.dart';
 import 'package:ruko/app/gallery/ui/widgets/swiper/swiper.dart';
 
 @RoutePage()
@@ -22,6 +23,7 @@ class _HomePageState extends State<HomePage> {
       extendBodyBehindAppBar: true,
       backgroundColor: Colors.black,
       appBar: HomeAppbar(),
+      bottomNavigationBar: const LimitedAccessBanner(),
       body: BlocBuilder<AssetPathsCubit, AssetPathsState>(
         buildWhen: (prev, next) => prev.defaultPath != next.defaultPath,
         builder: (context, state) {

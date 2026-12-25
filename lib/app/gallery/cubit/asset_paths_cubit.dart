@@ -43,8 +43,9 @@ class AssetPathsCubit extends Cubit<AssetPathsState> {
       state.copyWith(
         paths: paths.where((path) => !path.isAll).toList(),
         defaultPath: paths.firstWhereOrNull((e) => e.isAll),
-        defaultReversedPath: defaultReversedPath.first,
-        videosOnlyPath: videosOnlyPath.first,
+        defaultReversedPath: defaultReversedPath.firstOrNull,
+        // Android leaves out empty albums.
+        videosOnlyPath: videosOnlyPath.firstOrNull,
         status: TaskStatus.success,
       ),
     );

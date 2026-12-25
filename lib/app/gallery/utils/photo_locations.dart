@@ -1,8 +1,11 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:hydrated_bloc/hydrated_bloc.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:photo_manager/photo_manager.dart';
+
+enum GpsStatus { tagged, untagged, notAllowed, unknown }
 
 /// Tells where photos were taken.
 ///
@@ -16,15 +19,36 @@ class PhotoLocations {
   bool _inFiles = false;
   bool _changed = false;
 
-  /// Returns false if the user doesn't allow access to locations.
-  Future<bool> prepare() async {
+  /// Whether the user lets us read locations.
+  final allowed = ValueNotifier(false);
+
+  late final Future<void> _ready = () async {
     _inFiles =
         Platform.isAndroid &&
         int.parse(await PhotoManager.systemVersion()) >= 29;
-    if (!_inFiles) return true;
-    if (!await Permission.accessMediaLocation.request().isGranted) return false;
-    loadCache();
-    return true;
+    if (_inFiles) loadCache();
+    allowed.value = !_inFiles || await Permission.accessMediaLocation.isGranted;
+  }();
+
+  /// Returns false if the user doesn't allow access to locations.
+  Future<bool> prepare() async {
+    await _ready;
+    if (!allowed.value) {
+      allowed.value = await Permission.accessMediaLocation.request().isGranted;
+    }
+    return allowed.value;
+  }
+
+  /// Doesn't ask the user for access.
+  Future<GpsStatus> statusOf(AssetEntity asset) async {
+    try {
+      await _ready;
+      if (_inFiles && asset.type != AssetType.image) return GpsStatus.unknown;
+      if (!allowed.value) return GpsStatus.notAllowed;
+      return await of(asset) == null ? GpsStatus.untagged : GpsStatus.tagged;
+    } catch (_) {
+      return GpsStatus.unknown;
+    }
   }
 
   void loadCache() {

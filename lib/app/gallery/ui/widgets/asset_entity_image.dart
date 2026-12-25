@@ -10,6 +10,7 @@ import 'package:photo_manager/photo_manager.dart';
 import 'package:photo_manager_image_provider/photo_manager_image_provider.dart';
 import 'package:pixelarticons/pixel.dart';
 import 'package:ruko/app/gallery/cubit/assets_paginator_cubit.dart';
+import 'package:ruko/app/gallery/ui/widgets/gps_tag.dart';
 import 'package:ruko/app/gallery/ui/widgets/swiper/custom_controller.dart';
 import 'package:ruko/core/extensions/core_extensions.dart';
 import 'package:ruko/core/router/router.gr.dart';
@@ -283,20 +284,25 @@ class _ImageItemWidgetState extends State<ImageItemWidget> {
                   ),
                 ),
               ),
-              IgnorePointer(
-                child: Align(
-                  alignment: Alignment.topLeft,
-                  child: Padding(
-                    padding: const EdgeInsets.all(8.0),
-                    child: Container(
-                      padding: EdgeInsets.all(4),
-                      decoration: BoxDecoration(color: Colors.black),
-                      child: Text(
-                        widget.entity.createDateTime.format("dd/MM/yyyy"),
-                      ).bodySmall(fontSize: 10),
+              Align(
+                alignment: Alignment.topLeft,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  spacing: 8,
+                  children: [
+                    IgnorePointer(
+                      child: Container(
+                        padding: EdgeInsets.all(4),
+                        decoration: BoxDecoration(color: Colors.black),
+                        child: Text(
+                          widget.entity.createDateTime.format("dd/MM/yyyy"),
+                        ).bodySmall(fontSize: 10),
+                      ),
                     ),
-                  ),
-                ),
+                    // The photos of a stack can differ.
+                    if (widget.similar == 1) GpsTag(widget.entity),
+                  ],
+                ).p(all: 8),
               ),
               // photo_manager can only change favorites on iOS.
               if (Platform.isIOS && widget.similar == 1)

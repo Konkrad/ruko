@@ -88,7 +88,7 @@ Always delete through `deleteAssets` in `lib/app/gallery/utils/system_trash.dart
 
 ### Places
 
-`PlacesCubit` groups photos by the closest town. It works offline on purpose: the app promises that nothing leaves the phone. `Towns` searches `assets/places/towns.gz`, which `tool/build_towns.py` builds from GeoNames (CC BY 4.0, credited on the about page). Android 10+ only has the location inside of each photo, so `PhotoLocations` reads it once and caches it in `HydratedBloc.storage`; videos have no location there.
+`PlacesCubit` groups photos by the closest town. It works offline on purpose: the app promises that nothing leaves the phone. `Towns` searches `assets/places/towns.gz`, which `tool/build_towns.py` builds from GeoNames (CC BY 4.0, credited on the about page). Android 10+ only has the location inside of each photo, so `PhotoLocations` reads it once and caches it in `HydratedBloc.storage`; videos have no location there. `GpsTag` shows on each card whether a photo has one; it never asks for access unless tapped.
 
 ### Similar Photos
 

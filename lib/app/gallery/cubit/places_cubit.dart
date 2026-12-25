@@ -8,6 +8,7 @@ import 'package:ruko/app/gallery/cubit/trash_cubit.dart';
 import 'package:ruko/app/gallery/utils/get_deletable_assets.dart';
 import 'package:ruko/app/gallery/utils/photo_locations.dart';
 import 'package:ruko/app/gallery/utils/towns.dart';
+import 'package:ruko/core/di/service_locator.dart';
 import 'package:ruko/core/enums/status.dart';
 import 'package:ruko/core/error_logger/error_log.dart';
 import 'package:ruko/core/error_logger/error_logger.dart';
@@ -17,9 +18,7 @@ part 'places_state.dart';
 
 /// Groups the photos of an album by the town they were taken in.
 class PlacesCubit extends Cubit<PlacesState> {
-  PlacesCubit(this.path, {required this.trash, PhotoLocations? locations})
-    : _locations = locations ?? PhotoLocations(),
-      super(const PlacesState()) {
+  PlacesCubit(this.path, {required this.trash}) : super(const PlacesState()) {
     _trashChanges = trash.stream.listen((_) => _group());
     _deletions = trash.deletions.listen((ids) {
       _deleted.addAll(ids);
@@ -32,7 +31,7 @@ class PlacesCubit extends Cubit<PlacesState> {
 
   final AssetPathEntity path;
   final TrashCubit trash;
-  final PhotoLocations _locations;
+  final _locations = sl<PhotoLocations>();
   late final StreamSubscription<TrashState> _trashChanges;
   late final StreamSubscription<Set<String>> _deletions;
   final Map<Town, List<(AssetEntity, double)>> _found = {};

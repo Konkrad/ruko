@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:photo_manager/photo_manager.dart';
 import 'package:photo_manager_image_provider/photo_manager_image_provider.dart';
 import 'package:pixelarticons/pixel.dart';
+import 'package:ruko/app/gallery/ui/widgets/gps_tag.dart';
 import 'package:ruko/core/extensions/core_extensions.dart';
 import 'package:ruko/core/theme/button.dart';
 import 'package:ruko/core/widgets/custom_appbar.dart';
@@ -106,23 +107,31 @@ class _PickBestPageState extends State<PickBestPage> {
           spacing: 16,
           children: [
             Expanded(
-              child: InteractiveViewer(
-                transformationController: _zoom,
-                maxScale: 8,
-                onInteractionStart: (_) => _pinching = false,
-                onInteractionUpdate: (details) {
-                  if (details.pointerCount > 1) _pinching = true;
-                },
-                onInteractionEnd: _onInteractionEnd,
-                child: SizedBox.expand(
-                  child: Image(
-                    image: _photo(_asset),
-                    fit: BoxFit.contain,
-                    gaplessPlayback: true,
-                    errorBuilder: (_, _, _) =>
-                        const Icon(Pixel.image, size: 48, color: Colors.white),
+              child: Stack(
+                children: [
+                  InteractiveViewer(
+                    transformationController: _zoom,
+                    maxScale: 8,
+                    onInteractionStart: (_) => _pinching = false,
+                    onInteractionUpdate: (details) {
+                      if (details.pointerCount > 1) _pinching = true;
+                    },
+                    onInteractionEnd: _onInteractionEnd,
+                    child: SizedBox.expand(
+                      child: Image(
+                        image: _photo(_asset),
+                        fit: BoxFit.contain,
+                        gaplessPlayback: true,
+                        errorBuilder: (_, _, _) => const Icon(
+                          Pixel.image,
+                          size: 48,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
                   ),
-                ),
+                  Align(alignment: Alignment.topLeft, child: GpsTag(_asset)),
+                ],
               ),
             ),
             SizedBox(

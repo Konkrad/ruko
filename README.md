@@ -52,6 +52,7 @@ Ruko helps you clean your camera roll. Inspired by the familiar swipe mechanics 
 - **🔄 Undo Support**: Accidentally deleted? No problem!
 - **🗑️ Trash Bin**: Review and restore before anything is deleted from your phone
 - **🏆 Pick the Best**: Similar photos share a card, so you can compare them and keep the best
+- **📍 GPS Tag**: See on each photo whether its location is saved in it
 - **✂️ Video Trimming**: Cut off both ends of a video and keep only the good part
 
 ---

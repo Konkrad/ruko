@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:photo_manager/photo_manager.dart';
 import 'package:photo_manager_image_provider/photo_manager_image_provider.dart';
 import 'package:ruko/app/gallery/ui/widgets/asset_entity_image.dart';
-import 'package:ruko/app/gallery/ui/widgets/share_buttons.dart';
 import 'package:ruko/app/gallery/ui/widgets/widget_zoom_fullscreen.dart';
 import 'package:ruko/core/extensions/core_extensions.dart';
 import 'package:ruko/core/widgets/common/video_player.dart';
@@ -47,7 +46,7 @@ class FSPageState extends State<FSAssetPage> {
           );
         },
         thumbnailSize: ThumbnailSize(720, 1560),
-      ).p(all: 4, bottom: 72).p(horizontal: 8);
+      ).p(all: 4).p(horizontal: 8);
     }
     if (widget.entity.type == AssetType.video) {
       return VideoPlayerWidget(entity: widget.entity);
@@ -61,21 +60,8 @@ class FSPageState extends State<FSAssetPage> {
       appBar: CustomAppbar(),
       backgroundColor: Colors.black,
       body: WidgetZoom(
-        zoomWidget: Stack(
-          children: [
-            Center(
-              child: buildPreview(),
-            ),
-            Align(
-              alignment: Alignment.bottomCenter,
-              child: SafeArea(
-                child: ShareButtons(
-                  entity: widget.entity,
-                  isVideo: false,
-                ).p(all: 12),
-              ),
-            ),
-          ],
+        zoomWidget: Center(
+          child: buildPreview(),
         ),
         minScale: 1,
         maxScale: 3,

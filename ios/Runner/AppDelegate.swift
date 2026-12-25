@@ -1,4 +1,3 @@
-import FBSDKCoreKit
 import Flutter
 import Photos
 import UIKit
@@ -14,10 +13,6 @@ import UIKit
     PhotoUtils.shared.setupMethodChannel(with: controller.binaryMessenger)
 
     GeneratedPluginRegistrant.register(with: self)
-    FBSDKCoreKit.ApplicationDelegate.shared.application(
-      application,
-      didFinishLaunchingWithOptions: launchOptions
-    )
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
   }
 }

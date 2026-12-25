@@ -50,7 +50,6 @@ Ruko helps you clean your camera roll. Inspired by the familiar swipe mechanics 
 ### 🎯 Smart Features
 
 - **🔄 Undo Support**: Accidentally deleted? No problem!
-- **🔗 Share**: Found a gem memory? easily share it with your friends
 
 ---
 

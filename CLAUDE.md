@@ -64,7 +64,7 @@ Routes are defined in `lib/core/router/router.dart` and **generated** into `rout
 
 ### App Initialization Flow
 
-`Bootstrap.production()` → `setupServiceLocator()` (GetIt) → `InstalledAppsRepository.loadInstalledApps()` → `DotEnv.load()` → `HydratedBloc.storage` init → `runApp(App())` → `SplashScreen`
+`Bootstrap.production()` → `setupServiceLocator()` (GetIt) → `HydratedBloc.storage` init → `runApp(App())` → `SplashScreen`
 
 ### Dependency Injection
 
@@ -88,7 +88,3 @@ After modifying any file annotated with `@freezed`, `@RoutePage()`, or `@JsonSer
 - **`Throttler` / `Debouncer`** — in `lib/core/limiters/`
 - **`Paginator<T>`** — generic, mutex-protected pagination base class in `lib/core/paginator/`
 - **`TaskStatus` enum** — `initial | running | success | error` for loading states
-
-## Environment
-
-A `.env` file is bundled as a Flutter asset (contains `FACEBOOK_APP_ID`). Loaded via `flutter_dotenv` in bootstrap.

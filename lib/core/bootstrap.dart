@@ -7,11 +7,9 @@ import 'package:flutter/widgets.dart';
 import 'package:hydrated_bloc/hydrated_bloc.dart';
 import 'package:ruko/core/app_info/app_info.dart';
 import 'package:ruko/core/di/service_locator.dart';
-import 'package:ruko/core/dotenv/dotenv.dart';
 import 'package:ruko/core/error_logger/error_log.dart';
 import 'package:ruko/core/error_logger/error_logger.dart';
 import 'package:ruko/core/flavors.dart';
-import 'package:ruko/core/share/installed_apps_repository.dart';
 import 'package:timezone/data/latest_all.dart' as tz;
 
 class AppBlocObserver extends BlocObserver {
@@ -97,8 +95,6 @@ Future<void> bootstrap(
       WidgetsFlutterBinding.ensureInitialized();
       await Bootstrap.instance.initialize();
       await setupServiceLocator();
-      sl<InstalledAppsRepository>().loadInstalledApps();
-      DotEnv.instance.load();
       if (kDebugMode) {
         SystemChannels.textInput.invokeMethod('TextInput.hide');
       }

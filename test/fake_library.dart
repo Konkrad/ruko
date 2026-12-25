@@ -13,7 +13,7 @@ final pixel = base64Decode(
 /// Stands in for the native side of photo_manager.
 class FakeLibrary {
   FakeLibrary(int count)
-    : createdAt = {for (var i = 0; i < count; i++) '$i': 1000 + i} {
+    : createdAt = {for (var i = 0; i < count; i++) '$i': 1000 + 100 * i} {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(
           const MethodChannel('com.fluttercandies/photo_manager'),
@@ -21,7 +21,9 @@ class FakeLibrary {
         );
   }
 
+  /// Far enough apart to not be compared by default.
   final Map<String, int> createdAt;
+  final Map<String, Uint8List> pictures = {};
   final Map<String, (double, double)> locations = {};
   final List<List<String>> deleteRequests = [];
   bool hasAccess = true;
@@ -105,7 +107,7 @@ class FakeLibrary {
         ids.forEach(createdAt.remove);
         return ids;
       case 'getThumb':
-        return pixel;
+        return pictures[args['id']] ?? pixel;
     }
     return null;
   }

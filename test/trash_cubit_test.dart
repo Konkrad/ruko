@@ -14,9 +14,9 @@ void main() {
     TrashCubit()
       ..add(library.asset('0'))
       ..add(library.asset('1'))
-      ..restore('0');
+      ..restore({'0'});
 
-    expect(TrashCubit().state.items, {'1': 1001});
+    expect(TrashCubit().state.items, {'1': 1100});
   });
 
   test('never deletes a different photo that reused the id', () async {

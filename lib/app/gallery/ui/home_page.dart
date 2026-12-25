@@ -35,12 +35,13 @@ class _HomePageState extends State<HomePage> {
             create: (context) => AssetsPaginatorCubit(
               defaultPath,
               trash: context.read<TrashCubit>(),
+              stack: true,
             )..loadNextPage(),
             child: BlocBuilder<AssetsPaginatorCubit, AssetsPaginatorState>(
               buildWhen: (prev, next) =>
                   prev.assets.length != next.assets.length,
               builder: (context, state) {
-                return AssetSwiper(assets: state.assets);
+                return AssetSwiper(cards: state.cards);
               },
             ),
           );

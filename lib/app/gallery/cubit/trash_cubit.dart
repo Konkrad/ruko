@@ -43,11 +43,16 @@ class TrashCubit extends HydratedCubit<TrashState> {
     return permission.hasAccess;
   }
 
-  void add(AssetEntity asset) {
-    emit(TrashState({...state.items, asset.id: asset.createDateSecond}));
-  }
+  void add(AssetEntity asset) => addAll([asset]);
 
-  void restore(String id) => _remove({id});
+  void addAll(Iterable<AssetEntity> assets) => emit(
+    TrashState({
+      ...state.items,
+      for (final asset in assets) asset.id: asset.createDateSecond,
+    }),
+  );
+
+  void restore(Set<String> ids) => _remove(ids);
 
   void restoreAll() => emit(const TrashState());
 

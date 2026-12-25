@@ -65,6 +65,7 @@ Routes are defined in `lib/core/router/router.dart` and **generated** into `rout
 - `CategoriesBottomSheetRoute` — modal for selecting cleanup mode
 - `TrashRoute` — review, restore or empty the trash bin
 - `FSAssetRoute` — full-screen photo/video detail
+- `PickBestRoute` — compare the photos of a stack, pops with the ids to keep
 - `TrimVideoRoute` — cut off both ends of a video, opened from the full-screen view
 
 ### App Initialization Flow
@@ -88,6 +89,10 @@ Always delete through `deleteAssets` in `lib/app/gallery/utils/system_trash.dart
 ### Places
 
 `PlacesCubit` groups photos by the closest town. It works offline on purpose: the app promises that nothing leaves the phone. `Towns` searches `assets/places/towns.gz`, which `tool/build_towns.py` builds from GeoNames (CC BY 4.0, credited on the about page). Android 10+ only has the location inside of each photo, so `PhotoLocations` reads it once and caches it in `HydratedBloc.storage`; videos have no location there.
+
+### Similar Photos
+
+With `stack: true`, `AssetsPaginatorCubit` compares neighbours taken within a minute (`lib/app/gallery/utils/similarity.dart`, on the device) and groups them in `state.stacks`. A card of `AssetSwiper` therefore holds one or more assets, and swiping applies to all of them. Shuffled decks don't stack, as they load the whole library at once.
 
 ### Cleanup Modes
 

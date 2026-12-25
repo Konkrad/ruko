@@ -18,6 +18,9 @@ final _privateConstructorUsedError = UnsupportedError(
 /// @nodoc
 mixin _$AssetsPaginatorState {
   List<AssetEntity> get assets => throw _privateConstructorUsedError;
+
+  /// Asset id -> stack, for photos that look like the ones next to them.
+  Map<String, String> get stacks => throw _privateConstructorUsedError;
   PaginatorStatus get status => throw _privateConstructorUsedError;
   int? get currentPage => throw _privateConstructorUsedError;
 
@@ -37,6 +40,7 @@ abstract class $AssetsPaginatorStateCopyWith<$Res> {
   @useResult
   $Res call({
     List<AssetEntity> assets,
+    Map<String, String> stacks,
     PaginatorStatus status,
     int? currentPage,
   });
@@ -61,26 +65,28 @@ class _$AssetsPaginatorStateCopyWithImpl<
   @override
   $Res call({
     Object? assets = null,
+    Object? stacks = null,
     Object? status = null,
     Object? currentPage = freezed,
   }) {
     return _then(
       _value.copyWith(
-            assets:
-                null == assets
-                    ? _value.assets
-                    : assets // ignore: cast_nullable_to_non_nullable
-                        as List<AssetEntity>,
-            status:
-                null == status
-                    ? _value.status
-                    : status // ignore: cast_nullable_to_non_nullable
-                        as PaginatorStatus,
-            currentPage:
-                freezed == currentPage
-                    ? _value.currentPage
-                    : currentPage // ignore: cast_nullable_to_non_nullable
-                        as int?,
+            assets: null == assets
+                ? _value.assets
+                : assets // ignore: cast_nullable_to_non_nullable
+                      as List<AssetEntity>,
+            stacks: null == stacks
+                ? _value.stacks
+                : stacks // ignore: cast_nullable_to_non_nullable
+                      as Map<String, String>,
+            status: null == status
+                ? _value.status
+                : status // ignore: cast_nullable_to_non_nullable
+                      as PaginatorStatus,
+            currentPage: freezed == currentPage
+                ? _value.currentPage
+                : currentPage // ignore: cast_nullable_to_non_nullable
+                      as int?,
           )
           as $Val,
     );
@@ -98,6 +104,7 @@ abstract class _$$AssetsPaginatorStateImplCopyWith<$Res>
   @useResult
   $Res call({
     List<AssetEntity> assets,
+    Map<String, String> stacks,
     PaginatorStatus status,
     int? currentPage,
   });
@@ -118,26 +125,28 @@ class __$$AssetsPaginatorStateImplCopyWithImpl<$Res>
   @override
   $Res call({
     Object? assets = null,
+    Object? stacks = null,
     Object? status = null,
     Object? currentPage = freezed,
   }) {
     return _then(
       _$AssetsPaginatorStateImpl(
-        assets:
-            null == assets
-                ? _value._assets
-                : assets // ignore: cast_nullable_to_non_nullable
-                    as List<AssetEntity>,
-        status:
-            null == status
-                ? _value.status
-                : status // ignore: cast_nullable_to_non_nullable
-                    as PaginatorStatus,
-        currentPage:
-            freezed == currentPage
-                ? _value.currentPage
-                : currentPage // ignore: cast_nullable_to_non_nullable
-                    as int?,
+        assets: null == assets
+            ? _value._assets
+            : assets // ignore: cast_nullable_to_non_nullable
+                  as List<AssetEntity>,
+        stacks: null == stacks
+            ? _value._stacks
+            : stacks // ignore: cast_nullable_to_non_nullable
+                  as Map<String, String>,
+        status: null == status
+            ? _value.status
+            : status // ignore: cast_nullable_to_non_nullable
+                  as PaginatorStatus,
+        currentPage: freezed == currentPage
+            ? _value.currentPage
+            : currentPage // ignore: cast_nullable_to_non_nullable
+                  as int?,
       ),
     );
   }
@@ -148,9 +157,11 @@ class __$$AssetsPaginatorStateImplCopyWithImpl<$Res>
 class _$AssetsPaginatorStateImpl extends _AssetsPaginatorState {
   const _$AssetsPaginatorStateImpl({
     final List<AssetEntity> assets = const [],
+    final Map<String, String> stacks = const {},
     this.status = PaginatorStatus.initial,
     this.currentPage,
   }) : _assets = assets,
+       _stacks = stacks,
        super._();
 
   final List<AssetEntity> _assets;
@@ -162,6 +173,18 @@ class _$AssetsPaginatorStateImpl extends _AssetsPaginatorState {
     return EqualUnmodifiableListView(_assets);
   }
 
+  /// Asset id -> stack, for photos that look like the ones next to them.
+  final Map<String, String> _stacks;
+
+  /// Asset id -> stack, for photos that look like the ones next to them.
+  @override
+  @JsonKey()
+  Map<String, String> get stacks {
+    if (_stacks is EqualUnmodifiableMapView) return _stacks;
+    // ignore: implicit_dynamic_type
+    return EqualUnmodifiableMapView(_stacks);
+  }
+
   @override
   @JsonKey()
   final PaginatorStatus status;
@@ -170,7 +193,7 @@ class _$AssetsPaginatorStateImpl extends _AssetsPaginatorState {
 
   @override
   String toString() {
-    return 'AssetsPaginatorState(assets: $assets, status: $status, currentPage: $currentPage)';
+    return 'AssetsPaginatorState(assets: $assets, stacks: $stacks, status: $status, currentPage: $currentPage)';
   }
 
   @override
@@ -179,6 +202,7 @@ class _$AssetsPaginatorStateImpl extends _AssetsPaginatorState {
         (other.runtimeType == runtimeType &&
             other is _$AssetsPaginatorStateImpl &&
             const DeepCollectionEquality().equals(other._assets, _assets) &&
+            const DeepCollectionEquality().equals(other._stacks, _stacks) &&
             (identical(other.status, status) || other.status == status) &&
             (identical(other.currentPage, currentPage) ||
                 other.currentPage == currentPage));
@@ -188,6 +212,7 @@ class _$AssetsPaginatorStateImpl extends _AssetsPaginatorState {
   int get hashCode => Object.hash(
     runtimeType,
     const DeepCollectionEquality().hash(_assets),
+    const DeepCollectionEquality().hash(_stacks),
     status,
     currentPage,
   );
@@ -208,6 +233,7 @@ class _$AssetsPaginatorStateImpl extends _AssetsPaginatorState {
 abstract class _AssetsPaginatorState extends AssetsPaginatorState {
   const factory _AssetsPaginatorState({
     final List<AssetEntity> assets,
+    final Map<String, String> stacks,
     final PaginatorStatus status,
     final int? currentPage,
   }) = _$AssetsPaginatorStateImpl;
@@ -215,6 +241,10 @@ abstract class _AssetsPaginatorState extends AssetsPaginatorState {
 
   @override
   List<AssetEntity> get assets;
+
+  /// Asset id -> stack, for photos that look like the ones next to them.
+  @override
+  Map<String, String> get stacks;
   @override
   PaginatorStatus get status;
   @override

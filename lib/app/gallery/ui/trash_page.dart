@@ -164,7 +164,7 @@ class _TrashTile extends StatelessWidget {
     return GestureDetector(
       onTap: () {
         HapticFeedback.selectionClick();
-        context.read<TrashCubit>().restore(asset.id);
+        context.read<TrashCubit>().restore({asset.id});
       },
       onLongPress: () {
         HapticFeedback.selectionClick();

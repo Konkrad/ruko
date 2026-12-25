@@ -21,12 +21,11 @@ import 'package:ruko/core/theme/button.dart';
 class AssetSwiper extends StatefulWidget {
   const AssetSwiper({
     super.key,
-    required this.assets,
-    this.paginate = true,
+    required this.cards,
   });
 
-  final bool paginate;
-  final List<AssetEntity> assets;
+  /// Similar photos share a card.
+  final List<List<AssetEntity>> cards;
 
   @override
   State<AssetSwiper> createState() => _AssetSwiperState();
@@ -36,6 +35,9 @@ class _AssetSwiperState extends State<AssetSwiper> {
   final controller = CustomSwiperController();
   final throttler = Throttler(225.ms);
   late final StreamSubscription<Set<String>> _deletions;
+
+  /// First asset of a card -> the assets that were picked as the best.
+  final Map<String, Set<String>> _picks = {};
 
   int? get cardIndex => controller.cardIndex;
 
@@ -55,30 +57,44 @@ class _AssetSwiperState extends State<AssetSwiper> {
   void _onDeleted(Set<String> ids) {
     final index = cardIndex;
     if (index == null) return;
-    final removed = widget.assets
+    final removed = widget.cards
         .take(index)
-        .where((e) => ids.contains(e.id))
+        .where((card) => card.every((e) => ids.contains(e.id)))
         .length;
     controller.setCardIndex(index - removed);
   }
 
   void _onSwipeEnd(int nextIndex, SwiperActivity activity) {
-    if (widget.paginate) {
-      context.read<AssetsPaginatorCubit>().indexChanged(nextIndex);
-    }
+    context.read<AssetsPaginatorCubit>().indexChanged(
+      widget.cards.take(nextIndex).fold(0, (sum, card) => sum + card.length),
+    );
     final trash = context.read<TrashCubit>();
     // Not using the previous index, it's outdated when swiping quickly.
     final swiped = switch (activity) {
-      Swipe() => widget.assets.elementAtOrNull(nextIndex - 1),
-      Unswipe() => widget.assets.elementAtOrNull(nextIndex),
+      Swipe() => widget.cards.elementAtOrNull(nextIndex - 1),
+      Unswipe() => widget.cards.elementAtOrNull(nextIndex),
       _ => null,
     };
     if (swiped == null) return;
+    final picks = _picks.remove(swiped.first.id);
     if (activity is Swipe && activity.direction == AxisDirection.left) {
-      trash.add(swiped);
+      trash.addAll(swiped);
+    } else if (activity is Swipe && picks != null) {
+      trash.restore({...picks});
+      trash.addAll(swiped.where((e) => !picks.contains(e.id)));
     } else {
-      trash.restore(swiped.id);
+      trash.restore({for (final asset in swiped) asset.id});
     }
+  }
+
+  Future<void> _pickBest(List<AssetEntity> card) async {
+    HapticFeedback.selectionClick();
+    final picks = await context.router.push<Set<String>>(
+      PickBestRoute(assets: card),
+    );
+    if (!mounted || picks == null) return;
+    _picks[card.first.id] = picks;
+    controller.swipeRight();
   }
 
   @override
@@ -106,20 +122,23 @@ class _AssetSwiperState extends State<AssetSwiper> {
                         backgroundCardCount: 4,
                         backgroundCardOffset: Offset(25, 25),
                         cardBuilder: (BuildContext context, int index) {
-                          final asset =
-                              widget.assets[index % widget.assets.length];
+                          final card =
+                              widget.cards[index % widget.cards.length];
+                          final asset = card.first;
 
                           return ImageItemWidget(
                             key: ValueKey(asset.id),
                             entity: asset,
                             index: index,
+                            similar: card.length,
+                            onPickBest: () => _pickBest(card),
                             option: ThumbnailOption.ios(
                               size: ThumbnailSize(720, 1560),
                             ),
                             controller: controller,
                           );
                         },
-                        cardCount: widget.assets.length,
+                        cardCount: widget.cards.length,
                       ).animate().fadeIn(
                         curve: Curves.fastOutSlowIn,
                         duration: 850.ms,
@@ -142,7 +161,7 @@ class _AssetSwiperState extends State<AssetSwiper> {
                             onPressed: () {
                               final index = cardIndex;
                               if (index == null ||
-                                  index >= widget.assets.length) {
+                                  index >= widget.cards.length) {
                                 return;
                               }
                               controller.swipeLeft();
@@ -186,7 +205,7 @@ class _AssetSwiperState extends State<AssetSwiper> {
                             if (controller.cardIndex == null) {
                               return;
                             }
-                            if (controller.cardIndex! >= widget.assets.length) {
+                            if (controller.cardIndex! >= widget.cards.length) {
                               return;
                             }
                             controller.swipeRight();
@@ -199,7 +218,7 @@ class _AssetSwiperState extends State<AssetSwiper> {
               ],
             ),
           ],
-        ).fallback(const SizedBox.shrink(), when: widget.assets.isEmpty),
+        ).fallback(const SizedBox.shrink(), when: widget.cards.isEmpty),
       ),
     );
   }

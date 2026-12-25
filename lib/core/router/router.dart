@@ -66,6 +66,10 @@ class AppRouter extends RootStackRouter {
           page: TrimVideoRoute.page,
           transitionsBuilder: fadeTransition,
         ),
+        CustomRoute(
+          page: PickBestRoute.page,
+          transitionsBuilder: fadeTransition,
+        ),
         CustomRoute(page: TrashRoute.page, transitionsBuilder: fadeTransition),
         CustomRoute(
           page: AboutRoute.page,

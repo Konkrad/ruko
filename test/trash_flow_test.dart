@@ -50,7 +50,7 @@ void main() {
     String top() {
       final swiper = tester.widget<AssetSwiper>(find.byType(AssetSwiper));
       final state = tester.state(find.byType(AssetSwiper)) as dynamic;
-      return swiper.assets[state.cardIndex as int].id;
+      return swiper.cards[state.cardIndex as int].first.id;
     }
 
     await tester.tap(button('delete'));

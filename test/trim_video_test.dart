@@ -167,7 +167,11 @@ void main() {
   String topCard(WidgetTester tester) {
     final finder = find.byType(AssetSwiper);
     final state = tester.state(finder) as dynamic;
-    return tester.widget<AssetSwiper>(finder).assets[state.cardIndex as int].id;
+    return tester
+        .widget<AssetSwiper>(finder)
+        .cards[state.cardIndex as int]
+        .first
+        .id;
   }
 
   Future<void> finish(WidgetTester tester) async {

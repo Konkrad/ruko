@@ -22,12 +22,20 @@ class ImageItemWidget extends StatefulWidget {
     required this.option,
     required this.controller,
     required this.index,
+    this.similar = 1,
+    this.onPickBest,
   });
 
   final CustomSwiperController controller;
   final int index;
   final AssetEntity entity;
   final ThumbnailOption option;
+
+  /// How many similar photos this card stands for.
+  final int similar;
+
+  /// Opens the similar photos to compare them.
+  final VoidCallback? onPickBest;
 
   @override
   State<ImageItemWidget> createState() => _ImageItemWidgetState();
@@ -76,6 +84,7 @@ class _ImageItemWidgetState extends State<ImageItemWidget> {
               Container(color: Colors.black),
               GestureDetector(
                 onTap: () async {
+                  if (widget.similar > 1) return widget.onPickBest?.call();
                   HapticFeedback.selectionClick();
                   final trimmed = await context.router.push<bool>(
                     FSAssetRoute(
@@ -102,6 +111,31 @@ class _ImageItemWidgetState extends State<ImageItemWidget> {
                 ),
               ),
 
+              if (widget.similar > 1)
+                IgnorePointer(
+                  child: Center(
+                    child: Container(
+                      padding: EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: Colors.black,
+                        border: Border.all(color: Colors.white, width: 2),
+                        boxShadow: [
+                          BoxShadow(color: Colors.white, offset: Offset(3, 3)),
+                        ],
+                      ),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        spacing: 8,
+                        children: [
+                          Text("${widget.similar} similar").bodySmall(),
+                          Text(
+                            "tap to pick the best",
+                          ).bodySmall(fontSize: 8, opacity: 0.75),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
               if (widget.entity.type == AssetType.video)
                 IgnorePointer(
                   child: Center(
@@ -265,7 +299,7 @@ class _ImageItemWidgetState extends State<ImageItemWidget> {
                 ),
               ),
               // photo_manager can only change favorites on iOS.
-              if (Platform.isIOS)
+              if (Platform.isIOS && widget.similar == 1)
                 Align(
                   alignment: Alignment.bottomCenter,
                   child: Padding(

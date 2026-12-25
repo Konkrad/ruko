@@ -38,7 +38,7 @@ void main() {
     await settle(tester);
 
     int cards() =>
-        tester.widget<AssetSwiper>(find.byType(AssetSwiper)).assets.length;
+        tester.widget<AssetSwiper>(find.byType(AssetSwiper)).cards.length;
 
     await tester.tap(find.text('give gallery access'));
     await settle(tester);
@@ -49,7 +49,7 @@ void main() {
     // The user allows all photos in the settings and comes back.
     library.limited = false;
     for (var i = 10; i < 30; i++) {
-      library.createdAt['$i'] = 1000 + i;
+      library.createdAt['$i'] = 1000 + 100 * i;
     }
     for (final state in [
       AppLifecycleState.inactive,

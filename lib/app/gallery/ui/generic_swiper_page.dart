@@ -26,23 +26,17 @@ class GenericSwiperPage extends StatelessWidget {
       appBar: CustomAppbar(title: title),
       body: BlocProvider(
         create: (context) {
-          final cubit = AssetsPaginatorCubit(
+          return AssetsPaginatorCubit(
             path,
             trash: context.read<TrashCubit>(),
             initialAssets: initialAssets,
-          );
-          if (initialAssets.isEmpty) {
-            cubit.loadNextPage();
-          }
-          return cubit;
+            stack: true,
+          )..loadNextPage();
         },
         child: BlocBuilder<AssetsPaginatorCubit, AssetsPaginatorState>(
           buildWhen: (prev, next) => prev.assets.length != next.assets.length,
           builder: (context, state) {
-            return AssetSwiper(
-              assets: state.assets,
-              paginate: initialAssets.isEmpty,
-            );
+            return AssetSwiper(cards: state.cards);
           },
         ),
       ),

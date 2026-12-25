@@ -32,7 +32,7 @@ class VideosOnlyPage extends StatelessWidget {
               buildWhen: (prev, next) =>
                   prev.assets.length != next.assets.length,
               builder: (context, state) {
-                return AssetSwiper(assets: state.assets);
+                return AssetSwiper(cards: state.cards);
               },
             ),
           );

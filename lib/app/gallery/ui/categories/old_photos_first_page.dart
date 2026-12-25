@@ -26,14 +26,16 @@ class OldAssetsFirstPage extends StatelessWidget {
             return const SizedBox.shrink();
           }
           return BlocProvider(
-            create: (context) =>
-                AssetsPaginatorCubit(path, trash: context.read<TrashCubit>())
-                  ..loadNextPage(),
+            create: (context) => AssetsPaginatorCubit(
+              path,
+              trash: context.read<TrashCubit>(),
+              stack: true,
+            )..loadNextPage(),
             child: BlocBuilder<AssetsPaginatorCubit, AssetsPaginatorState>(
               buildWhen: (prev, next) =>
                   prev.assets.length != next.assets.length,
               builder: (context, state) {
-                return AssetSwiper(assets: state.assets);
+                return AssetSwiper(cards: state.cards);
               },
             ),
           );

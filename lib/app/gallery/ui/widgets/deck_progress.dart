@@ -19,7 +19,17 @@ class _DeckProgressState extends State<DeckProgress> {
   void initState() {
     super.initState();
     final deck = context.read<AssetsPaginatorCubit>();
-    if (deck.source == null) context.read<CountsCubit>().count(deck.path);
+    if (deck.source == null) _count(deck);
+  }
+
+  /// Goes through the whole library, so let the first photos load before.
+  Future<void> _count(AssetsPaginatorCubit deck) async {
+    bool isReady(AssetsPaginatorState state) =>
+        state.isDone || state.assets.isNotEmpty;
+    if (!isReady(deck.state)) {
+      await deck.stream.firstWhere(isReady, orElse: () => deck.state);
+    }
+    if (mounted) await context.read<CountsCubit>().count(deck.path);
   }
 
   @override

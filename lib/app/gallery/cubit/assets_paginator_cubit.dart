@@ -26,9 +26,7 @@ class AssetsPaginatorCubit extends Cubit<AssetsPaginatorState> {
     int? pageSize,
     this.shuffle = false,
     this.stack = false,
-  }) : // Gets past the kept ones quickly.
-       pageSize =
-           pageSize ?? ((kept?.state.kept.length ?? 0) ~/ 10).clamp(50, 500),
+  }) : pageSize = pageSize ?? 50,
        _source = initialAssets.isEmpty ? null : [...initialAssets],
        super(const AssetsPaginatorState()) {
     _setupPaginatorListener();
@@ -111,6 +109,7 @@ class AssetsPaginatorCubit extends Cubit<AssetsPaginatorState> {
             for (final item in items) [item],
           ]);
         }
+        paginator.adjustSize(foundSome: state.assets.length > shown);
       }
       if (paginator.hasReachedMax) emit(state.copyWith(isDone: true));
     } catch (e, st) {
@@ -123,6 +122,10 @@ class AssetsPaginatorCubit extends Cubit<AssetsPaginatorState> {
         context: 'AssetsPaginatorCubit.loadNextPage',
         metadata: {'album': path.name, 'page': paginator.currentPage},
       );
+      if (isClosed) return;
+      // To be able to try again; known assets are skipped.
+      paginator.reset();
+      emit(state.copyWith(status: PaginatorStatus.error));
     } finally {
       _loading = false;
     }
@@ -198,6 +201,20 @@ class AssetsPaginatorCubit extends Cubit<AssetsPaginatorState> {
     final locations = <int, Future<(double, double)?>>{};
     Future<(double, double)?> location(int index) =>
         locations[index] ??= _locations.tryOf(items[index]);
+    // Reading them can take long, so at some point only go by the time.
+    final waiting = Stopwatch();
+    bool canWait() => waiting.elapsedMilliseconds < 1000;
+    Future<(double, double)?> waitFor(int index) async {
+      if (!canWait()) return null;
+      waiting.start();
+      try {
+        return await location(
+          index,
+        ).timeout(const Duration(seconds: 1), onTimeout: () => null);
+      } finally {
+        waiting.stop();
+      }
+    }
 
     final ready = <List<AssetEntity>>[];
     var card = [items.first];
@@ -206,14 +223,14 @@ class AssetsPaginatorCubit extends Cubit<AssetsPaginatorState> {
     final sinceAdded = Stopwatch()..start();
     for (var i = 1; i < items.length; i++) {
       var similar = false;
-      if (takenTogether(items[i - 1], items[i])) {
+      if (card.length < maxStackSize && takenTogether(items[i - 1], items[i])) {
         // Start on the next ones already, reading them takes the longest.
-        for (var j = i + 1; j < min(i + 6, items.length); j++) {
+        for (var j = i + 1; canWait() && j < min(i + 6, items.length); j++) {
           if (takenTogether(items[j - 1], items[j])) location(j);
         }
         // Compared to the first one, so that a stack can't wander off.
-        place ??= await location(i - 1);
-        final current = await location(i);
+        place ??= await waitFor(i - 1);
+        final current = await waitFor(i);
         if (isClosed) return;
         similar = samePlace(place, current);
       }
@@ -295,17 +312,58 @@ class AssetsPaginatorCubit extends Cubit<AssetsPaginatorState> {
 
 class AssetPaginator extends Paginator<AssetEntity> {
   AssetPaginator({required this.path, required super.pageSize, this.source});
+
+  static const _maxSize = 2000;
+
   final AssetPathEntity path;
   final List<AssetEntity>? source;
 
+  /// How many were looked at, of [total].
+  int get checked => _checked;
+  int _checked = 0;
+  int? get total => _total;
+  int? _total;
+  late int _size = pageSize;
+
+  Future<int> _count() async => source?.length ?? await path.assetCountAsync;
+
+  /// Loads more at once as long as there is nothing to show, as every page
+  /// makes the phone go through its whole library.
+  void adjustSize({required bool foundSome}) =>
+      _size = foundSome ? pageSize : max(_size, min(_size * 2, _maxSize));
+
   @override
-  Future<List<AssetEntity>> fetch(int page) async =>
-      source?.skip(page * pageSize).take(pageSize).toList() ??
-      await path.getAllDeletableAssets(page: page, size: pageSize);
+  Future<List<AssetEntity>> fetch(int page) =>
+      // Rather fail than wait forever.
+      _fetch().timeout(const Duration(minutes: 1));
+
+  Future<List<AssetEntity>> _fetch() async {
+    final start = _checked;
+    final total = _total ??= await _count();
+    final end = min(start + _size, total);
+    if (end <= start) return [];
+    final items =
+        source?.sublist(start, end) ?? await path.getDeletableRange(start, end);
+    // Unless it was reset in the meantime.
+    if (_checked == start && _total != null) _checked = end;
+    return items;
+  }
 
   /// Pages can have gaps, as photos that are gone or can't be deleted are
   /// left out.
   @override
-  Future<bool> isLastPage(int page, List<AssetEntity> items) async =>
-      (page + 1) * pageSize >= (source?.length ?? await path.assetCountAsync);
+  Future<bool> isLastPage(int page, List<AssetEntity> items) async {
+    final total = _total;
+    if (total == null || _checked < total) return false;
+    // There can be new ones by now.
+    return _checked >= (_total = await _count());
+  }
+
+  @override
+  void reset() {
+    super.reset();
+    _checked = 0;
+    _total = null;
+    _size = pageSize;
+  }
 }

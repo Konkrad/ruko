@@ -41,6 +41,14 @@ extension AssetPathEntityX on AssetPathEntity {
       page: page ?? 0,
       size: size ?? assetCount,
     );
+    return _onlyDeletable(assets);
+  }
+
+  /// From [start] up to, but not including, [end].
+  Future<List<AssetEntity>> getDeletableRange(int start, int end) async =>
+      _onlyDeletable(await getAssetListRange(start: start, end: end));
+
+  Future<List<AssetEntity>> _onlyDeletable(List<AssetEntity> assets) async {
     if (isAll) {
       return assets;
     }

@@ -1,6 +1,10 @@
 import 'package:photo_manager/photo_manager.dart';
 import 'package:ruko/app/gallery/utils/towns.dart';
 
+/// More can't be compared anyway. Files that were copied to the phone can all
+/// have the same time, which would put thousands on one card.
+const maxStackSize = 30;
+
 /// Seconds between two photos of a stack.
 const _maxGap = 60;
 

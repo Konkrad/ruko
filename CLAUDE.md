@@ -99,6 +99,8 @@ Always delete through `deleteAssets` in `lib/app/gallery/utils/system_trash.dart
 
 With `stack: true`, `AssetsPaginatorCubit` groups neighbours in `state.stacks` that were taken within a minute and 100 m of each other (`lib/app/gallery/utils/similarity.dart`). What they look like doesn't matter. Without a location, or access to it, only the time counts. A card of `AssetSwiper` therefore holds one or more assets, and swiping applies to all of them. Shuffled decks don't stack, as they load the whole library at once.
 
+Every page makes Android query the whole library, so `AssetPaginator` loads bigger ones while everything in them was already decided on. Nothing else may go through the library before a deck shows its first card.
+
 ### Cleanup Modes
 
 All modes feed into `GenericSwiperPage`. Modes include: Camera (Android), WhatsApp received/sent (Android 10+, by folder), By Month, By Location, Screenshots, Videos Only, Shuffle, Oldest First, Albums.

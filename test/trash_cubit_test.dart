@@ -86,7 +86,8 @@ void main() {
       );
 
       await cubit.loadNextPage();
-      expect(ids(cubit), ['2', '3']);
+      // Loads more at once after finding nothing.
+      expect(ids(cubit), ['2', '3', '4', '5']);
     });
 
     test('does not skip photos after deleting shifted the pages', () async {

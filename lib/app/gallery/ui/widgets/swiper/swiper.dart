@@ -126,10 +126,35 @@ class _AssetSwiperState extends State<AssetSwiper> {
 
   Widget _buildDone(AssetsPaginatorState state) {
     if (state.status == PaginatorStatus.error) {
-      return Center(child: const Text("couldn't load the photos").bodySmall());
+      return Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          spacing: 24,
+          children: [
+            const Text("couldn't load the photos").bodySmall(),
+            StyledButton.filled(
+              title: "try again",
+              onPressed: context.read<AssetsPaginatorCubit>().loadNextPage,
+            ),
+          ],
+        ),
+      );
     }
     if (!state.isDone) {
-      return const Center(child: CircularProgressIndicator());
+      final paginator = context.read<AssetsPaginatorCubit>().paginator;
+      return Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          spacing: 24,
+          children: [
+            const CircularProgressIndicator(),
+            if (paginator.checked > 0 && paginator.total != null)
+              Text(
+                "checked ${paginator.checked} of ${paginator.total}",
+              ).bodySmall(fontSize: 10, opacity: 0.75),
+          ],
+        ),
+      );
     }
     final kept = context.read<AssetsPaginatorCubit>().keptAssets.length;
     return Center(

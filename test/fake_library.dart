@@ -50,6 +50,15 @@ class FakeLibrary {
   bool limited = false;
   bool failDelete = false;
 
+  /// Loading photos from the album fails.
+  bool failLoad = false;
+
+  /// How long listing or counting photos takes.
+  Duration delay = Duration.zero;
+
+  /// How often photos were listed or counted.
+  int requests = 0;
+
   /// How many delete dialogs the user accepts before cancelling.
   int acceptedDeletes = 1000;
 
@@ -128,10 +137,25 @@ class FakeLibrary {
           ],
         };
       case 'getAssetCountFromPath':
+        requests++;
+        if (delay > Duration.zero) await Future<void>.delayed(delay);
         return _idsOf(args).length;
       case 'fetchPathProperties':
         return null;
+      case 'getAssetListRange':
+        requests++;
+        if (delay > Duration.zero) await Future<void>.delayed(delay);
+        if (failLoad) throw PlatformException(code: 'failed');
+        final int start = args['start'], end = args['end'];
+        return {
+          'data': [
+            for (final id in _idsOf(args).skip(start).take(end - start))
+              if (!missing.contains(id)) _asset(id),
+          ],
+        };
       case 'getAssetListPaged':
+        requests++;
+        if (delay > Duration.zero) await Future<void>.delayed(delay);
         final int page = args['page'], size = args['size'];
         return {
           'data': [

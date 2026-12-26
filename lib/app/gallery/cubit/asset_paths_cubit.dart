@@ -2,6 +2,7 @@ import 'package:bloc/bloc.dart';
 import 'package:collection/collection.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:photo_manager/photo_manager.dart';
+import 'package:ruko/app/gallery/cubit/hidden_folders_cubit.dart';
 import 'package:ruko/app/gallery/utils/filter_options.dart';
 import 'package:ruko/core/enums/status.dart';
 import 'package:ruko/core/error_logger/error_log.dart';
@@ -13,13 +14,21 @@ part 'asset_paths_state.dart';
 class AssetPathsCubit extends Cubit<AssetPathsState> {
   AssetPathsCubit({
     this.onlyAll = false,
+    this.hidden,
   }) : super(const AssetPathsState());
 
   final bool onlyAll;
 
+  /// Leaves out these folders, if given.
+  final HiddenFoldersCubit? hidden;
+  Set<String> get _hidden => hidden?.state ?? const {};
+
   Future<AssetPathEntity?> _loadWhatsApp({required bool sent}) async {
     try {
-      final filter = await FilterOptions.whatsApp(sent: sent);
+      final filter = await FilterOptions.whatsApp(
+        sent: sent,
+        hidden: _hidden,
+      );
       if (filter == null) return null;
       final paths = await PhotoManager.getAssetPathList(
         onlyAll: true,
@@ -45,7 +54,7 @@ class AssetPathsCubit extends Cubit<AssetPathsState> {
   Future<void> loadPaths() async {
     emit(state.copyWith(status: TaskStatus.running));
 
-    final newestFirst = await FilterOptions.newestFirst();
+    final newestFirst = await FilterOptions.newestFirst(hidden: _hidden);
 
     final paths = await PhotoManager.getAssetPathList(
       onlyAll: onlyAll,
@@ -55,13 +64,16 @@ class AssetPathsCubit extends Cubit<AssetPathsState> {
 
     final defaultReversedPath = await PhotoManager.getAssetPathList(
       onlyAll: true,
-      filterOption: await FilterOptions.oldestFirst(),
+      filterOption: await FilterOptions.oldestFirst(hidden: _hidden),
       type: RequestType.common,
     );
 
     final videosOnlyPath = await PhotoManager.getAssetPathList(
       onlyAll: true,
-      filterOption: newestFirst,
+      filterOption: await FilterOptions.newestFirst(
+        hidden: _hidden,
+        videosOnly: true,
+      ),
       type: RequestType.video,
     );
     final whatsAppReceivedPath = await _loadWhatsApp(sent: false);

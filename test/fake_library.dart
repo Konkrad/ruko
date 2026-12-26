@@ -71,12 +71,16 @@ class FakeLibrary {
   };
 
   Iterable<String> _idsOf(dynamic args) {
-    // Stands in for the conditions on the WhatsApp folders.
+    // Stands in for the conditions of FilterOptions.
     final where = args['option']['child']['where'] as String? ?? '';
+    final hidden = RegExp(
+      r"\) != '((?:[^']|'')*)'",
+    ).allMatches(where).map((e) => e[1]!.replaceAll("''", "'"));
     final sent = !where.contains('NOT LIKE');
     return (albums[args['id']] ?? createdAt.keys).where((id) {
-      if (where.isEmpty) return true;
       final folder = folders[id] ?? '';
+      if (hidden.any(folder.startsWith)) return false;
+      if (!where.contains('whatsapp')) return true;
       return folder.contains('WhatsApp') && folder.contains('/Sent/') == sent;
     });
   }

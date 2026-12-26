@@ -5,11 +5,19 @@ import 'package:flutter/services.dart';
 import 'package:photo_manager/photo_manager.dart';
 
 class FilterOptions {
-  static Future<PMFilter> newestFirst() async =>
-      await _canSortByTaken() ? takenDesc : createdAtDesc;
+  /// [hidden] are folders to leave out, see `HiddenFoldersCubit`.
+  static Future<PMFilter> newestFirst({
+    Set<String> hidden = const {},
+    bool videosOnly = false,
+  }) async => await canUseFolders()
+      ? _byTaken(isAsc: false, where: _notIn(hidden, videosOnly: videosOnly))
+      : createdAtDesc;
 
-  static Future<PMFilter> oldestFirst() async =>
-      await _canSortByTaken() ? takenAsc : createdAtAsc;
+  static Future<PMFilter> oldestFirst({
+    Set<String> hidden = const {},
+  }) async => await canUseFolders()
+      ? _byTaken(isAsc: true, where: _notIn(hidden))
+      : createdAtAsc;
 
   static final createdAtDesc = FilterOptionGroup(
     orders: [
@@ -22,9 +30,6 @@ class FilterOptions {
       const OrderOption(type: OrderOptionType.createDate, asc: true),
     ],
   );
-
-  static final takenDesc = _byTaken(isAsc: false);
-  static final takenAsc = _byTaken(isAsc: true);
 
   /// On Android `createDate` sorts by when a file was added to the phone, while
   /// `createDateTime` is when it was taken. These are years apart on a new
@@ -46,38 +51,52 @@ class FilterOptions {
 
   /// What was received or sent over WhatsApp, in whichever of its folders.
   /// Null if the phone can't tell.
-  static Future<PMFilter?> whatsApp({required bool sent}) async =>
-      !await _canSortByTaken()
+  static Future<PMFilter?> whatsApp({
+    required bool sent,
+    Set<String> hidden = const {},
+  }) async => !await canUseFolders()
       ? null
-      : sent
-      ? _whatsAppSent
-      : _whatsAppReceived;
+      : _byTaken(
+          isAsc: false,
+          where: [
+            _photosAndVideos,
+            "relative_path LIKE '%whatsapp%'",
+            "relative_path ${sent ? '' : 'NOT '}LIKE '%/sent/%'",
+            ...hidden.map(_isNotIn),
+          ].join(' AND '),
+        );
 
-  // Photos and videos. The plugin only adds the types if there is no condition.
-  static const _inWhatsApp =
-      "media_type IN (1, 3) AND relative_path LIKE '%whatsapp%'";
-  static final _whatsAppReceived = _byTaken(
-    isAsc: false,
-    where: "$_inWhatsApp AND relative_path NOT LIKE '%/sent/%'",
-  );
-  static final _whatsAppSent = _byTaken(
-    isAsc: false,
-    where: "$_inWhatsApp AND relative_path LIKE '%/sent/%'",
-  );
+  // The plugin only adds the types if there is no other condition.
+  static const _photosAndVideos = 'media_type IN (1, 3)';
+  static const _videos = 'media_type = 3';
+
+  static String _notIn(Set<String> hidden, {bool videosOnly = false}) =>
+      hidden.isEmpty
+      ? ''
+      : [
+          videosOnly ? _videos : _photosAndVideos,
+          ...hidden.map(_isNotIn),
+        ].join(' AND ');
+
+  // Unlike LIKE, this has no trouble with a % or _ in the name.
+  static String _isNotIn(String folder) =>
+      "substr(coalesce(relative_path, ''), 1, ${folder.runes.length}) "
+      "!= '${folder.replaceAll("'", "''")}'";
 
   @visibleForTesting
   static set sortsByTaken(bool value) => _sortsByTaken = value;
   static bool _sortsByTaken = false;
 
-  /// Android 9 and older don't tell when a photo was taken.
-  static Future<bool> _canSortByTaken() async {
+  /// Whether photos can be filtered by folder, and sorted by when they were
+  /// taken. Only Android has folders, and only tells either since Android 10.
+  static Future<bool> canUseFolders() async {
     if (_sortsByTaken || !Platform.isAndroid) return _sortsByTaken;
     if (int.parse(await PhotoManager.systemVersion()) < 29) return false;
     try {
       // Rather have a strange order than no photos, should a phone refuse it.
       await PhotoManager.getAssetPathList(
         onlyAll: true,
-        filterOption: takenDesc,
+        filterOption: _byTaken(isAsc: false),
       );
       return _sortsByTaken = true;
     } on PlatformException {

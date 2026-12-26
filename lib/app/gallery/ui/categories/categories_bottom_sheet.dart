@@ -7,8 +7,10 @@ import 'package:pixelarticons/pixel.dart';
 import 'package:ruko/app/gallery/cubit/albums_cubit.dart';
 import 'package:ruko/app/gallery/cubit/asset_paths_cubit.dart';
 import 'package:ruko/app/gallery/cubit/counts_cubit.dart';
+import 'package:ruko/app/gallery/cubit/hidden_folders_cubit.dart';
 import 'package:ruko/app/gallery/cubit/kept_cubit.dart';
 import 'package:ruko/app/gallery/cubit/trash_cubit.dart';
+import 'package:ruko/app/gallery/utils/filter_options.dart';
 import 'package:ruko/core/extensions/core_extensions.dart';
 import 'package:ruko/core/router/router.gr.dart';
 import 'package:ruko/core/theme/modals/scrollable_sheet_page.dart';
@@ -24,9 +26,14 @@ class CategoriesBottomSheetPage extends StatefulWidget {
 }
 
 class _CategoriesBottomSheetPageState extends State<CategoriesBottomSheetPage> {
+  bool _hasFolders = false;
+
   @override
   void initState() {
     super.initState();
+    FilterOptions.canUseFolders().then((value) {
+      if (mounted) setState(() => _hasFolders = value);
+    });
     final counts = context.read<CountsCubit>();
     final paths = context.read<AssetPathsCubit>().state;
     for (final path in [
@@ -55,6 +62,7 @@ class _CategoriesBottomSheetPageState extends State<CategoriesBottomSheetPage> {
   @override
   Widget build(BuildContext context) {
     final paths = context.watch<AssetPathsCubit>().state;
+    final hidden = context.watch<HiddenFoldersCubit>().state.length;
     final unsaved = context.watch<KeptCubit>().state.unsaved.length;
     final camera = context.watch<AlbumsCubit>().state.camera;
     return ScrollableSheetPage(
@@ -162,6 +170,20 @@ class _CategoriesBottomSheetPageState extends State<CategoriesBottomSheetPage> {
                   context.router.push(const VideosOnlyRoute());
                 },
               ),
+              if (_hasFolders)
+                ListTile(
+                  leading: Icon(Pixel.eyeclosed),
+                  title: const Text("hide folders").bodySmall(),
+                  trailing: hidden == 0
+                      ? null
+                      : Text(
+                          "$hidden hidden",
+                        ).bodySmall(fontSize: 10, opacity: 0.75),
+                  onTap: () {
+                    HapticFeedback.selectionClick();
+                    context.router.push(const FoldersRoute());
+                  },
+                ),
             ],
           ),
         ),

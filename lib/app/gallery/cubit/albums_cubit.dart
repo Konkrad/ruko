@@ -2,6 +2,7 @@ import 'package:bloc/bloc.dart';
 import 'package:collection/collection.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:photo_manager/photo_manager.dart';
+import 'package:ruko/app/gallery/cubit/hidden_folders_cubit.dart';
 import 'package:ruko/app/gallery/utils/filter_options.dart';
 import 'package:ruko/app/gallery/utils/get_deletable_assets.dart';
 import 'package:ruko/core/enums/status.dart';
@@ -12,7 +13,10 @@ part 'albums_cubit.freezed.dart';
 part 'albums_state.dart';
 
 class AlbumsCubit extends Cubit<AlbumsState> {
-  AlbumsCubit() : super(const AlbumsState());
+  AlbumsCubit({this.hidden}) : super(const AlbumsState());
+
+  /// Leaves out these folders, if given.
+  final HiddenFoldersCubit? hidden;
 
   Future<bool> hasRestrictedPermission() async {
     final permissionState = await PhotoManager.getPermissionState(
@@ -44,6 +48,12 @@ class AlbumsCubit extends Cubit<AlbumsState> {
     }
   }
 
+  /// Doesn't show the last ones in the meantime.
+  Future<void> reload() {
+    emit(const AlbumsState());
+    return loadAlbums();
+  }
+
   Future<void> loadAlbums() async {
     if (await hasRestrictedPermission()) {
       ErrorLogger.instance.capture(
@@ -60,7 +70,9 @@ class AlbumsCubit extends Cubit<AlbumsState> {
       final paths = await PhotoManager.getAssetPathList(
         onlyAll: false,
         type: RequestType.common,
-        filterOption: await FilterOptions.newestFirst(),
+        filterOption: await FilterOptions.newestFirst(
+          hidden: hidden?.state ?? const {},
+        ),
       );
 
       List<Album> albums = [];

@@ -74,6 +74,10 @@ class AppRouter extends RootStackRouter {
           page: SaveWhatsAppRoute.page,
           transitionsBuilder: fadeTransition,
         ),
+        CustomRoute(
+          page: FoldersRoute.page,
+          transitionsBuilder: fadeTransition,
+        ),
         CustomRoute(page: TrashRoute.page, transitionsBuilder: fadeTransition),
         CustomRoute(
           page: AboutRoute.page,

@@ -70,7 +70,7 @@ Routes are defined in `lib/core/router/router.dart` and **generated** into `rout
 - `FSAssetRoute` — full-screen photo/video detail
 - `PickBestRoute` — compare the photos of a stack, pops with the ids to keep
 - `FoldersRoute` — hide folders, like an archive; leaving it reloads through the splash screen
-- `SaveWhatsAppRoute` — copy kept WhatsApp media to `DCIM/Camera`, for those who only back that up (`CameraCopier.kt`, Android 10+)
+- `CopyToCameraRoute` — copy what was kept to `DCIM/Camera`, for those who only back that up: from any finished deck, or all WhatsApp media from the menu (`CameraCopier.kt`, Android 10+)
 - `TrimVideoRoute` — cut off both ends of a video, opened from the full-screen view
 
 ### App Initialization Flow

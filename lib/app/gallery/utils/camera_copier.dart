@@ -15,6 +15,14 @@ bool isSentOverWhatsApp(AssetEntity asset) {
   return folder.contains('whatsapp') && folder.contains('/sent/');
 }
 
+/// WhatsApp removes the location from everything.
+bool hasNoLocation(AssetEntity asset) => _folderOf(asset).contains('whatsapp');
+
+/// Whether this is in another folder than the one of the camera. Only
+/// Android 10+ tells, and can copy it there.
+bool canCopyToCamera(AssetEntity asset) =>
+    asset.relativePath != null && !_folderOf(asset).startsWith('/dcim/camera/');
+
 String _folderOf(AssetEntity asset) =>
     '/${asset.relativePath ?? ''}/'.toLowerCase();
 
@@ -24,6 +32,7 @@ Future<String> copyToCamera(AssetEntity asset) async {
   final id = await _channel.invokeMethod<String>('copy', {
     'id': asset.id,
     'isVideo': asset.type == AssetType.video,
+    'withLocation': !hasNoLocation(asset),
   });
   return id!;
 }

@@ -12,41 +12,41 @@
 import 'dart:async' as _i33;
 
 import 'package:auto_route/auto_route.dart' as _i28;
-import 'package:flutter/cupertino.dart' as _i31;
+import 'package:flutter/cupertino.dart' as _i32;
 import 'package:flutter/material.dart' as _i29;
-import 'package:photo_manager/photo_manager.dart' as _i32;
+import 'package:photo_manager/photo_manager.dart' as _i31;
 import 'package:ruko/app/gallery/ui/categories/albums_page.dart' as _i2;
 import 'package:ruko/app/gallery/ui/categories/categories_bottom_sheet.dart'
     as _i5;
-import 'package:ruko/app/gallery/ui/categories/locations_page.dart' as _i14;
-import 'package:ruko/app/gallery/ui/categories/months_page.dart' as _i15;
+import 'package:ruko/app/gallery/ui/categories/locations_page.dart' as _i15;
+import 'package:ruko/app/gallery/ui/categories/months_page.dart' as _i16;
 import 'package:ruko/app/gallery/ui/categories/old_photos_first_page.dart'
-    as _i16;
+    as _i17;
 import 'package:ruko/app/gallery/ui/categories/shuffled_assets_page.dart'
     as _i23;
 import 'package:ruko/app/gallery/ui/categories/videos_only_page.dart' as _i27;
-import 'package:ruko/app/gallery/ui/folders_page.dart' as _i10;
-import 'package:ruko/app/gallery/ui/fs_asset_page.dart' as _i9;
-import 'package:ruko/app/gallery/ui/generic_swiper_page.dart' as _i11;
-import 'package:ruko/app/gallery/ui/home_page.dart' as _i12;
-import 'package:ruko/app/gallery/ui/pick_best_page.dart' as _i18;
-import 'package:ruko/app/gallery/ui/save_whatsapp_page.dart' as _i20;
+import 'package:ruko/app/gallery/ui/copy_to_camera_page.dart' as _i6;
+import 'package:ruko/app/gallery/ui/folders_page.dart' as _i11;
+import 'package:ruko/app/gallery/ui/fs_asset_page.dart' as _i10;
+import 'package:ruko/app/gallery/ui/generic_swiper_page.dart' as _i12;
+import 'package:ruko/app/gallery/ui/home_page.dart' as _i13;
+import 'package:ruko/app/gallery/ui/pick_best_page.dart' as _i19;
 import 'package:ruko/app/gallery/ui/trash_page.dart' as _i25;
 import 'package:ruko/app/gallery/ui/trim_video_page.dart' as _i26;
-import 'package:ruko/app/permission/permission_request_page.dart' as _i17;
+import 'package:ruko/app/permission/permission_request_page.dart' as _i18;
 import 'package:ruko/app/root/app_root.dart' as _i4;
 import 'package:ruko/app/settings/page/settings_page.dart' as _i21;
 import 'package:ruko/app/settings/page/settings_shell_page.dart' as _i22;
 import 'package:ruko/app/settings/sections/about_page.dart' as _i1;
-import 'package:ruko/app/settings/sections/privacy_policy_page.dart' as _i19;
+import 'package:ruko/app/settings/sections/privacy_policy_page.dart' as _i20;
 import 'package:ruko/app/splash_screen/splash_screen.dart' as _i24;
-import 'package:ruko/core/error_logger/ui/error_logger_page.dart' as _i7;
+import 'package:ruko/core/error_logger/ui/error_logger_page.dart' as _i8;
 import 'package:ruko/core/widgets/alert_widget.dart' as _i30;
-import 'package:ruko/core/widgets/common/date_time_picker.dart' as _i6;
+import 'package:ruko/core/widgets/common/date_time_picker.dart' as _i7;
 import 'package:ruko/core/widgets/common/widgets/styled_alert_dialog.dart'
     as _i3;
-import 'package:ruko/core/widgets/info_modals/error_modal.dart' as _i8;
-import 'package:ruko/core/widgets/info_modals/info_modal.dart' as _i13;
+import 'package:ruko/core/widgets/info_modals/error_modal.dart' as _i9;
+import 'package:ruko/core/widgets/info_modals/info_modal.dart' as _i14;
 
 /// generated route for
 /// [_i1.AboutPage]
@@ -225,11 +225,50 @@ class CategoriesBottomSheetRoute extends _i28.PageRouteInfo<void> {
 }
 
 /// generated route for
-/// [_i6.DateTimePickerBottomSheetPage]
+/// [_i6.CopyToCameraPage]
+class CopyToCameraRoute extends _i28.PageRouteInfo<CopyToCameraRouteArgs> {
+  CopyToCameraRoute({
+    _i29.Key? key,
+    List<_i31.AssetEntity>? assets,
+    List<_i28.PageRouteInfo>? children,
+  }) : super(
+         CopyToCameraRoute.name,
+         args: CopyToCameraRouteArgs(key: key, assets: assets),
+         initialChildren: children,
+       );
+
+  static const String name = 'CopyToCameraRoute';
+
+  static _i28.PageInfo page = _i28.PageInfo(
+    name,
+    builder: (data) {
+      final args = data.argsAs<CopyToCameraRouteArgs>(
+        orElse: () => const CopyToCameraRouteArgs(),
+      );
+      return _i6.CopyToCameraPage(key: args.key, assets: args.assets);
+    },
+  );
+}
+
+class CopyToCameraRouteArgs {
+  const CopyToCameraRouteArgs({this.key, this.assets});
+
+  final _i29.Key? key;
+
+  final List<_i31.AssetEntity>? assets;
+
+  @override
+  String toString() {
+    return 'CopyToCameraRouteArgs{key: $key, assets: $assets}';
+  }
+}
+
+/// generated route for
+/// [_i7.DateTimePickerBottomSheetPage]
 class DateTimePickerBottomSheetRoute
     extends _i28.PageRouteInfo<DateTimePickerBottomSheetRouteArgs> {
   DateTimePickerBottomSheetRoute({
-    _i31.Key? key,
+    _i32.Key? key,
     DateTime? initialDate,
     List<_i28.PageRouteInfo>? children,
   }) : super(
@@ -249,7 +288,7 @@ class DateTimePickerBottomSheetRoute
       final args = data.argsAs<DateTimePickerBottomSheetRouteArgs>(
         orElse: () => const DateTimePickerBottomSheetRouteArgs(),
       );
-      return _i6.DateTimePickerBottomSheetPage(
+      return _i7.DateTimePickerBottomSheetPage(
         key: args.key,
         initialDate: args.initialDate,
       );
@@ -260,7 +299,7 @@ class DateTimePickerBottomSheetRoute
 class DateTimePickerBottomSheetRouteArgs {
   const DateTimePickerBottomSheetRouteArgs({this.key, this.initialDate});
 
-  final _i31.Key? key;
+  final _i32.Key? key;
 
   final DateTime? initialDate;
 
@@ -271,7 +310,7 @@ class DateTimePickerBottomSheetRouteArgs {
 }
 
 /// generated route for
-/// [_i7.ErrorLoggerPage]
+/// [_i8.ErrorLoggerPage]
 class ErrorLoggerRoute extends _i28.PageRouteInfo<void> {
   const ErrorLoggerRoute({List<_i28.PageRouteInfo>? children})
     : super(ErrorLoggerRoute.name, initialChildren: children);
@@ -281,13 +320,13 @@ class ErrorLoggerRoute extends _i28.PageRouteInfo<void> {
   static _i28.PageInfo page = _i28.PageInfo(
     name,
     builder: (data) {
-      return const _i7.ErrorLoggerPage();
+      return const _i8.ErrorLoggerPage();
     },
   );
 }
 
 /// generated route for
-/// [_i8.ErrorModalPage]
+/// [_i9.ErrorModalPage]
 class ErrorModalRoute extends _i28.PageRouteInfo<ErrorModalRouteArgs> {
   ErrorModalRoute({
     _i29.Key? key,
@@ -305,7 +344,7 @@ class ErrorModalRoute extends _i28.PageRouteInfo<ErrorModalRouteArgs> {
     name,
     builder: (data) {
       final args = data.argsAs<ErrorModalRouteArgs>();
-      return _i8.ErrorModalPage(key: args.key, message: args.message);
+      return _i9.ErrorModalPage(key: args.key, message: args.message);
     },
   );
 }
@@ -324,12 +363,12 @@ class ErrorModalRouteArgs {
 }
 
 /// generated route for
-/// [_i9.FSAssetPage]
+/// [_i10.FSAssetPage]
 class FSAssetRoute extends _i28.PageRouteInfo<FSAssetRouteArgs> {
   FSAssetRoute({
     _i29.Key? key,
-    required _i32.AssetEntity entity,
-    required _i32.ThumbnailOption option,
+    required _i31.AssetEntity entity,
+    required _i31.ThumbnailOption option,
     List<_i28.PageRouteInfo>? children,
   }) : super(
          FSAssetRoute.name,
@@ -343,7 +382,7 @@ class FSAssetRoute extends _i28.PageRouteInfo<FSAssetRouteArgs> {
     name,
     builder: (data) {
       final args = data.argsAs<FSAssetRouteArgs>();
-      return _i9.FSAssetPage(
+      return _i10.FSAssetPage(
         key: args.key,
         entity: args.entity,
         option: args.option,
@@ -361,9 +400,9 @@ class FSAssetRouteArgs {
 
   final _i29.Key? key;
 
-  final _i32.AssetEntity entity;
+  final _i31.AssetEntity entity;
 
-  final _i32.ThumbnailOption option;
+  final _i31.ThumbnailOption option;
 
   @override
   String toString() {
@@ -372,7 +411,7 @@ class FSAssetRouteArgs {
 }
 
 /// generated route for
-/// [_i10.FoldersPage]
+/// [_i11.FoldersPage]
 class FoldersRoute extends _i28.PageRouteInfo<void> {
   const FoldersRoute({List<_i28.PageRouteInfo>? children})
     : super(FoldersRoute.name, initialChildren: children);
@@ -382,18 +421,18 @@ class FoldersRoute extends _i28.PageRouteInfo<void> {
   static _i28.PageInfo page = _i28.PageInfo(
     name,
     builder: (data) {
-      return const _i10.FoldersPage();
+      return const _i11.FoldersPage();
     },
   );
 }
 
 /// generated route for
-/// [_i11.GenericSwiperPage]
+/// [_i12.GenericSwiperPage]
 class GenericSwiperRoute extends _i28.PageRouteInfo<GenericSwiperRouteArgs> {
   GenericSwiperRoute({
     _i29.Key? key,
-    required _i32.AssetPathEntity path,
-    List<_i32.AssetEntity> initialAssets = const [],
+    required _i31.AssetPathEntity path,
+    List<_i31.AssetEntity> initialAssets = const [],
     String? title,
     List<_i28.PageRouteInfo>? children,
   }) : super(
@@ -413,7 +452,7 @@ class GenericSwiperRoute extends _i28.PageRouteInfo<GenericSwiperRouteArgs> {
     name,
     builder: (data) {
       final args = data.argsAs<GenericSwiperRouteArgs>();
-      return _i11.GenericSwiperPage(
+      return _i12.GenericSwiperPage(
         key: args.key,
         path: args.path,
         initialAssets: args.initialAssets,
@@ -433,9 +472,9 @@ class GenericSwiperRouteArgs {
 
   final _i29.Key? key;
 
-  final _i32.AssetPathEntity path;
+  final _i31.AssetPathEntity path;
 
-  final List<_i32.AssetEntity> initialAssets;
+  final List<_i31.AssetEntity> initialAssets;
 
   final String? title;
 
@@ -446,7 +485,7 @@ class GenericSwiperRouteArgs {
 }
 
 /// generated route for
-/// [_i12.HomePage]
+/// [_i13.HomePage]
 class HomeRoute extends _i28.PageRouteInfo<void> {
   const HomeRoute({List<_i28.PageRouteInfo>? children})
     : super(HomeRoute.name, initialChildren: children);
@@ -456,13 +495,13 @@ class HomeRoute extends _i28.PageRouteInfo<void> {
   static _i28.PageInfo page = _i28.PageInfo(
     name,
     builder: (data) {
-      return const _i12.HomePage();
+      return const _i13.HomePage();
     },
   );
 }
 
 /// generated route for
-/// [_i13.InfoModalPage]
+/// [_i14.InfoModalPage]
 class InfoModalRoute extends _i28.PageRouteInfo<InfoModalRouteArgs> {
   InfoModalRoute({
     _i29.Key? key,
@@ -480,7 +519,7 @@ class InfoModalRoute extends _i28.PageRouteInfo<InfoModalRouteArgs> {
     name,
     builder: (data) {
       final args = data.argsAs<InfoModalRouteArgs>();
-      return _i13.InfoModalPage(key: args.key, message: args.message);
+      return _i14.InfoModalPage(key: args.key, message: args.message);
     },
   );
 }
@@ -499,7 +538,7 @@ class InfoModalRouteArgs {
 }
 
 /// generated route for
-/// [_i14.LocationsPage]
+/// [_i15.LocationsPage]
 class LocationsRoute extends _i28.PageRouteInfo<void> {
   const LocationsRoute({List<_i28.PageRouteInfo>? children})
     : super(LocationsRoute.name, initialChildren: children);
@@ -509,13 +548,13 @@ class LocationsRoute extends _i28.PageRouteInfo<void> {
   static _i28.PageInfo page = _i28.PageInfo(
     name,
     builder: (data) {
-      return const _i14.LocationsPage();
+      return const _i15.LocationsPage();
     },
   );
 }
 
 /// generated route for
-/// [_i15.MonthsPage]
+/// [_i16.MonthsPage]
 class MonthsRoute extends _i28.PageRouteInfo<void> {
   const MonthsRoute({List<_i28.PageRouteInfo>? children})
     : super(MonthsRoute.name, initialChildren: children);
@@ -525,13 +564,13 @@ class MonthsRoute extends _i28.PageRouteInfo<void> {
   static _i28.PageInfo page = _i28.PageInfo(
     name,
     builder: (data) {
-      return const _i15.MonthsPage();
+      return const _i16.MonthsPage();
     },
   );
 }
 
 /// generated route for
-/// [_i16.OldAssetsFirstPage]
+/// [_i17.OldAssetsFirstPage]
 class OldAssetsFirstRoute extends _i28.PageRouteInfo<void> {
   const OldAssetsFirstRoute({List<_i28.PageRouteInfo>? children})
     : super(OldAssetsFirstRoute.name, initialChildren: children);
@@ -541,13 +580,13 @@ class OldAssetsFirstRoute extends _i28.PageRouteInfo<void> {
   static _i28.PageInfo page = _i28.PageInfo(
     name,
     builder: (data) {
-      return const _i16.OldAssetsFirstPage();
+      return const _i17.OldAssetsFirstPage();
     },
   );
 }
 
 /// generated route for
-/// [_i17.PermissionRequestPage]
+/// [_i18.PermissionRequestPage]
 class PermissionRequestRoute extends _i28.PageRouteInfo<void> {
   const PermissionRequestRoute({List<_i28.PageRouteInfo>? children})
     : super(PermissionRequestRoute.name, initialChildren: children);
@@ -557,17 +596,17 @@ class PermissionRequestRoute extends _i28.PageRouteInfo<void> {
   static _i28.PageInfo page = _i28.PageInfo(
     name,
     builder: (data) {
-      return const _i17.PermissionRequestPage();
+      return const _i18.PermissionRequestPage();
     },
   );
 }
 
 /// generated route for
-/// [_i18.PickBestPage]
+/// [_i19.PickBestPage]
 class PickBestRoute extends _i28.PageRouteInfo<PickBestRouteArgs> {
   PickBestRoute({
     _i29.Key? key,
-    required List<_i32.AssetEntity> assets,
+    required List<_i31.AssetEntity> assets,
     List<_i28.PageRouteInfo>? children,
   }) : super(
          PickBestRoute.name,
@@ -581,7 +620,7 @@ class PickBestRoute extends _i28.PageRouteInfo<PickBestRouteArgs> {
     name,
     builder: (data) {
       final args = data.argsAs<PickBestRouteArgs>();
-      return _i18.PickBestPage(key: args.key, assets: args.assets);
+      return _i19.PickBestPage(key: args.key, assets: args.assets);
     },
   );
 }
@@ -591,7 +630,7 @@ class PickBestRouteArgs {
 
   final _i29.Key? key;
 
-  final List<_i32.AssetEntity> assets;
+  final List<_i31.AssetEntity> assets;
 
   @override
   String toString() {
@@ -600,7 +639,7 @@ class PickBestRouteArgs {
 }
 
 /// generated route for
-/// [_i19.PrivacyPolicyPage]
+/// [_i20.PrivacyPolicyPage]
 class PrivacyPolicyRoute extends _i28.PageRouteInfo<void> {
   const PrivacyPolicyRoute({List<_i28.PageRouteInfo>? children})
     : super(PrivacyPolicyRoute.name, initialChildren: children);
@@ -610,23 +649,7 @@ class PrivacyPolicyRoute extends _i28.PageRouteInfo<void> {
   static _i28.PageInfo page = _i28.PageInfo(
     name,
     builder: (data) {
-      return const _i19.PrivacyPolicyPage();
-    },
-  );
-}
-
-/// generated route for
-/// [_i20.SaveWhatsAppPage]
-class SaveWhatsAppRoute extends _i28.PageRouteInfo<void> {
-  const SaveWhatsAppRoute({List<_i28.PageRouteInfo>? children})
-    : super(SaveWhatsAppRoute.name, initialChildren: children);
-
-  static const String name = 'SaveWhatsAppRoute';
-
-  static _i28.PageInfo page = _i28.PageInfo(
-    name,
-    builder: (data) {
-      return const _i20.SaveWhatsAppPage();
+      return const _i20.PrivacyPolicyPage();
     },
   );
 }
@@ -742,7 +765,7 @@ class TrashRoute extends _i28.PageRouteInfo<void> {
 class TrimVideoRoute extends _i28.PageRouteInfo<TrimVideoRouteArgs> {
   TrimVideoRoute({
     _i29.Key? key,
-    required _i32.AssetEntity entity,
+    required _i31.AssetEntity entity,
     List<_i28.PageRouteInfo>? children,
   }) : super(
          TrimVideoRoute.name,
@@ -766,7 +789,7 @@ class TrimVideoRouteArgs {
 
   final _i29.Key? key;
 
-  final _i32.AssetEntity entity;
+  final _i31.AssetEntity entity;
 
   @override
   String toString() {

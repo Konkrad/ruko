@@ -12,13 +12,20 @@ import 'package:ruko/app/gallery/cubit/trash_cubit.dart';
 import 'package:ruko/app/gallery/ui/categories/months_page.dart';
 import 'package:ruko/app/gallery/ui/widgets/photos_card.dart';
 import 'package:ruko/app/gallery/ui/generic_swiper_page.dart';
-import 'package:ruko/app/gallery/ui/save_whatsapp_page.dart';
+import 'package:ruko/app/gallery/ui/copy_to_camera_page.dart';
+import 'package:ruko/app/gallery/utils/photo_locations.dart';
 import 'package:ruko/core/theme/button.dart';
 import 'package:ruko/core/theme/theme_data.dart';
 
 import 'fake_library.dart';
 
 const _whatsApp = 'Android/media/com.whatsapp/WhatsApp/Media/WhatsApp Images/';
+
+/// The user declines access to locations.
+class _NoLocations extends PhotoLocations {
+  @override
+  Future<bool> prepare() async => false;
+}
 
 Finder button(String title) => find.widgetWithText(StyledButton, title);
 
@@ -187,7 +194,12 @@ void main() {
       ..devicePixelRatio = 3;
     addTearDown(tester.view.reset);
     final library = FakeLibrary(4)
-      ..folders.addAll({'0': _whatsApp, '1': _whatsApp, '2': _whatsApp});
+      ..folders.addAll({
+        '0': _whatsApp,
+        '1': 'Pictures/Archive/',
+        '2': 'Pictures/Archive/',
+        '3': 'DCIM/Camera/',
+      });
     final trash = TrashCubit();
     final kept = KeptCubit();
     Future<void> show() async {
@@ -205,7 +217,7 @@ void main() {
       await settle(tester);
     }
 
-    // Nothing from WhatsApp was kept.
+    // All that was kept is in there already.
     trash.addAll([for (final id in '012'.split('')) library.asset(id)]);
     kept.keep([library.asset('3')]);
     await show();
@@ -216,6 +228,42 @@ void main() {
     kept.keep([library.asset('0'), library.asset('1')]);
     await show();
     expect(button('copy 2 to camera'), findsOneWidget);
+    // Not the ones that were copied before.
+    kept.settle([library.asset('0')]);
+    await show();
+    expect(button('copy 1 to camera'), findsOneWidget);
+  });
+
+  testWidgets('never loses the location without telling', (tester) async {
+    final library = FakeLibrary(2)
+      ..folders.addAll({'0': _whatsApp, '1': 'Pictures/Archive/'});
+    registerLocations(_NoLocations());
+    final copied = <Map<Object?, Object?>>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      const MethodChannel('camera_copier'),
+      (call) async {
+        copied.add(call.arguments as Map);
+        return 'copy';
+      },
+    );
+    await tester.pumpWidget(
+      BlocProvider(
+        create: (_) => KeptCubit(),
+        child: MaterialApp(
+          home: CopyToCameraPage(
+            assets: [library.asset('0'), library.asset('1')],
+          ),
+        ),
+      ),
+    );
+    await settle(tester);
+    await tester.tap(button('copy 2 to camera'));
+    await settle(tester);
+    expect(copied, isEmpty);
+    await tester.tap(button('copy 2 without gps'));
+    await settle(tester);
+    expect(copied.map((e) => e['withLocation']), [false, true]);
+    expect(find.text('nothing left to copy'), findsOneWidget);
   });
 
   testWidgets('copies kept WhatsApp photos to the camera folder', (
@@ -249,7 +297,7 @@ void main() {
     await tester.pumpWidget(
       BlocProvider.value(
         value: kept,
-        child: const MaterialApp(home: SaveWhatsAppPage()),
+        child: const MaterialApp(home: CopyToCameraPage()),
       ),
     );
     await settle(tester);

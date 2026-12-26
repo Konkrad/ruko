@@ -6,25 +6,34 @@ import 'package:photo_manager/photo_manager.dart';
 import 'package:photo_manager_image_provider/photo_manager_image_provider.dart';
 import 'package:pixelarticons/pixel.dart';
 import 'package:ruko/app/gallery/cubit/kept_cubit.dart';
+import 'package:ruko/app/gallery/utils/camera_copier.dart';
+import 'package:ruko/app/gallery/utils/photo_locations.dart';
+import 'package:ruko/core/di/service_locator.dart';
 import 'package:ruko/core/extensions/core_extensions.dart';
 import 'package:ruko/core/theme/button.dart';
 import 'package:ruko/core/theme/text_extension.dart';
 import 'package:ruko/core/widgets/custom_appbar.dart';
 
-/// Copies kept WhatsApp media to the camera folder, as that's often the only
+/// Copies kept photos and videos to the camera folder, as that's often the only
 /// one that is backed up.
 @RoutePage()
-class SaveWhatsAppPage extends StatefulWidget {
-  const SaveWhatsAppPage({super.key});
+class CopyToCameraPage extends StatefulWidget {
+  const CopyToCameraPage({super.key, this.assets});
+
+  /// Otherwise all WhatsApp media that was kept and not copied yet.
+  final List<AssetEntity>? assets;
 
   @override
-  State<SaveWhatsAppPage> createState() => _SaveWhatsAppPageState();
+  State<CopyToCameraPage> createState() => _CopyToCameraPageState();
 }
 
-class _SaveWhatsAppPageState extends State<SaveWhatsAppPage> {
+class _CopyToCameraPageState extends State<CopyToCameraPage> {
   List<AssetEntity>? _assets;
   final Set<String> _leftOut = {};
   bool _saving = false;
+
+  /// The user declined access to locations.
+  bool _losesLocation = false;
 
   @override
   void initState() {
@@ -33,7 +42,8 @@ class _SaveWhatsAppPageState extends State<SaveWhatsAppPage> {
   }
 
   Future<void> _load() async {
-    final assets = await context.read<KeptCubit>().loadUnsaved();
+    final assets =
+        widget.assets ?? await context.read<KeptCubit>().loadUnsaved();
     if (mounted) setState(() => _assets = assets);
   }
 
@@ -42,6 +52,18 @@ class _SaveWhatsAppPageState extends State<SaveWhatsAppPage> {
     setState(() => _saving = true);
     final kept = context.read<KeptCubit>();
     final messenger = ScaffoldMessenger.of(context);
+    if (!_losesLocation &&
+        assets.any((e) => !_leftOut.contains(e.id) && !hasNoLocation(e))) {
+      // Android leaves the location out of what we read without it.
+      final allowed = await sl<PhotoLocations>().prepare();
+      if (!mounted) return;
+      if (!allowed) {
+        return setState(() {
+          _saving = false;
+          _losesLocation = true;
+        });
+      }
+    }
     var failed = 0;
     for (final asset in assets) {
       if (_leftOut.contains(asset.id)) {
@@ -69,8 +91,10 @@ class _SaveWhatsAppPageState extends State<SaveWhatsAppPage> {
 
   @override
   Widget build(BuildContext context) {
-    final unsaved = context.watch<KeptCubit>().state.unsaved;
-    final assets = _assets?.where((e) => unsaved.containsKey(e.id)).toList();
+    final settled = context.watch<KeptCubit>().state.settled;
+    final assets = _assets
+        ?.where((e) => !settled.contains(KeptState.keyOf(e)))
+        .toList();
     return Scaffold(
       backgroundColor: Colors.black,
       appBar: const CustomAppbar(title: "Copy to camera"),
@@ -83,10 +107,11 @@ class _SaveWhatsAppPageState extends State<SaveWhatsAppPage> {
               spacing: 12,
               children: [
                 const Text("nothing left to copy").bodySmall(),
-                const Text(
-                  "what you keep in whatsapp received shows up here",
-                  textAlign: TextAlign.center,
-                ).bodySmall(fontSize: 10, opacity: 0.75),
+                if (widget.assets == null)
+                  const Text(
+                    "what you keep in whatsapp received shows up here",
+                    textAlign: TextAlign.center,
+                  ).bodySmall(fontSize: 10, opacity: 0.75),
               ],
             ).p(all: 24),
           ),
@@ -116,15 +141,19 @@ class _SaveWhatsAppPageState extends State<SaveWhatsAppPage> {
             itemBuilder: (context, index) => _buildTile(assets[index]),
           ),
         ),
-        const Text("tap to leave one out").bodySmall(
-          fontSize: 8,
-          opacity: 0.75,
-        ),
+        Text(
+          _losesLocation
+              ? "ruko can't read locations, so the copies won't have gps"
+              : "tap to leave one out",
+          textAlign: TextAlign.center,
+        ).bodySmall(fontSize: 8, opacity: 0.75),
         StyledButton.filled(
           title: _saving
               ? "$count left"
               : count == 0
               ? "copy none"
+              : _losesLocation
+              ? "copy $count without gps"
               : "copy $count to camera",
           fullWidth: true,
           isLoading: _saving,

@@ -121,7 +121,7 @@ class _CategoriesBottomSheetPageState extends State<CategoriesBottomSheetPage> {
                         ).bodySmall(fontSize: 10, opacity: 0.75),
                   onTap: () {
                     HapticFeedback.selectionClick();
-                    context.router.push(const SaveWhatsAppRoute());
+                    context.router.push(CopyToCameraRoute());
                   },
                 ),
               ListTile(

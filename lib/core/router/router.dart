@@ -71,7 +71,7 @@ class AppRouter extends RootStackRouter {
           transitionsBuilder: fadeTransition,
         ),
         CustomRoute(
-          page: SaveWhatsAppRoute.page,
+          page: CopyToCameraRoute.page,
           transitionsBuilder: fadeTransition,
         ),
         CustomRoute(

@@ -1,8 +1,10 @@
 package com.sheero.ruko
 
+import android.Manifest
 import android.content.ContentUris
 import android.content.ContentValues
 import android.content.Context
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Handler
@@ -31,9 +33,10 @@ class CameraCopier(private val context: Context, messenger: BinaryMessenger) {
             }
             val id = call.argument<String>("id")!!.toLong()
             val isVideo = call.argument<Boolean>("isVideo")!!
+            val withLocation = call.argument<Boolean>("withLocation")!!
             background.execute {
                 try {
-                    val copy = copy(id, isVideo)
+                    val copy = copy(id, isVideo, withLocation)
                     main.post { result.success(ContentUris.parseId(copy).toString()) }
                 } catch (e: Exception) {
                     main.post { result.error("camera_copier", e.toString(), null) }
@@ -43,7 +46,7 @@ class CameraCopier(private val context: Context, messenger: BinaryMessenger) {
     }
 
     @RequiresApi(Build.VERSION_CODES.Q)
-    private fun copy(id: Long, isVideo: Boolean): Uri {
+    private fun copy(id: Long, isVideo: Boolean, withLocation: Boolean): Uri {
         val collection =
             if (isVideo) MediaStore.Video.Media.EXTERNAL_CONTENT_URI
             else MediaStore.Images.Media.EXTERNAL_CONTENT_URI
@@ -71,7 +74,12 @@ class CameraCopier(private val context: Context, messenger: BinaryMessenger) {
 
         val file = File.createTempFile("copy", null, context.cacheDir)
         try {
-            resolver.openInputStream(source).use { input ->
+            // Android leaves out the location unless asked for the original.
+            val allowed = context.checkSelfPermission(Manifest.permission.ACCESS_MEDIA_LOCATION) ==
+                PackageManager.PERMISSION_GRANTED
+            val original =
+                if (withLocation && allowed) MediaStore.setRequireOriginal(source) else source
+            resolver.openInputStream(original).use { input ->
                 checkNotNull(input) { "Could not read $source" }
                 file.outputStream().use { input.copyTo(it) }
             }

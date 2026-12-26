@@ -15,6 +15,7 @@ import 'package:ruko/app/gallery/ui/widgets/asset_entity_image.dart';
 import 'package:ruko/app/gallery/ui/widgets/deck_progress.dart';
 import 'package:ruko/app/gallery/ui/widgets/swiper/custom_controller.dart';
 import 'package:ruko/app/gallery/ui/widgets/trash_badge.dart';
+import 'package:ruko/app/gallery/utils/camera_copier.dart';
 import 'package:ruko/core/extensions/core_extensions.dart';
 import 'package:ruko/core/router/router.gr.dart';
 import 'package:ruko/core/limiters/throttler.dart';
@@ -158,8 +159,12 @@ class _AssetSwiperState extends State<AssetSwiper> {
     }
     final keptAssets = context.read<AssetsPaginatorCubit>().keptAssets;
     final kept = keptAssets.length;
-    final unsaved = context.watch<KeptCubit>().state.unsaved;
-    final canCopy = keptAssets.any((e) => unsaved.containsKey(e.id));
+    final settled = context.watch<KeptCubit>().state.settled;
+    final toCopy = keptAssets
+        .where(
+          (e) => canCopyToCamera(e) && !settled.contains(KeptState.keyOf(e)),
+        )
+        .toList();
     return Center(
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -170,10 +175,11 @@ class _AssetSwiperState extends State<AssetSwiper> {
             Text(
               "you kept $kept here",
             ).bodySmall(fontSize: 10, opacity: 0.75),
-            if (canCopy)
+            if (toCopy.isNotEmpty)
               StyledButton.filled(
-                title: "copy ${unsaved.length} to camera",
-                onPressed: () => context.router.push(const SaveWhatsAppRoute()),
+                title: "copy ${toCopy.length} to camera",
+                onPressed: () =>
+                    context.router.push(CopyToCameraRoute(assets: toCopy)),
               ),
             StyledButton.filled(title: "go again", onPressed: _startOver),
           ],

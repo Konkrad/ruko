@@ -15,7 +15,7 @@ class KeptState {
   /// creation timestamp.
   final Map<String, int?> unsaved;
 
-  /// WhatsApp media that was copied to the camera folder, or left out.
+  /// What was copied to the camera folder, or left out.
   final Set<String> settled;
 
   /// Android can reuse media ids. The timestamp makes sure we never skip a

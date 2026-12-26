@@ -70,7 +70,16 @@ class FakeLibrary {
     'lng': locations[id]?.$2 ?? 0.0,
   };
 
-  Iterable<String> _idsOf(String album) => albums[album] ?? createdAt.keys;
+  Iterable<String> _idsOf(dynamic args) {
+    // Stands in for the conditions on the WhatsApp folders.
+    final where = args['option']['child']['where'] as String? ?? '';
+    final sent = !where.contains('NOT LIKE');
+    return (albums[args['id']] ?? createdAt.keys).where((id) {
+      if (where.isEmpty) return true;
+      final folder = folders[id] ?? '';
+      return folder.contains('WhatsApp') && folder.contains('/Sent/') == sent;
+    });
+  }
 
   AssetEntity asset(String id) => AssetEntity(
     id: id,
@@ -115,14 +124,14 @@ class FakeLibrary {
           ],
         };
       case 'getAssetCountFromPath':
-        return _idsOf(args['id']).length;
+        return _idsOf(args).length;
       case 'fetchPathProperties':
         return null;
       case 'getAssetListPaged':
         final int page = args['page'], size = args['size'];
         return {
           'data': [
-            for (final id in _idsOf(args['id']).skip(page * size).take(size))
+            for (final id in _idsOf(args).skip(page * size).take(size))
               if (!missing.contains(id)) _asset(id),
           ],
         };

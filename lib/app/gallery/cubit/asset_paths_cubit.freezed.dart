@@ -22,6 +22,11 @@ mixin _$AssetPathsState {
   AssetPathEntity? get defaultReversedPath =>
       throw _privateConstructorUsedError;
   AssetPathEntity? get videosOnlyPath => throw _privateConstructorUsedError;
+
+  /// Null if there are none.
+  AssetPathEntity? get whatsAppReceivedPath =>
+      throw _privateConstructorUsedError;
+  AssetPathEntity? get whatsAppSentPath => throw _privateConstructorUsedError;
   TaskStatus get status => throw _privateConstructorUsedError;
 
   /// Create a copy of AssetPathsState
@@ -43,6 +48,8 @@ abstract class $AssetPathsStateCopyWith<$Res> {
     AssetPathEntity? defaultPath,
     AssetPathEntity? defaultReversedPath,
     AssetPathEntity? videosOnlyPath,
+    AssetPathEntity? whatsAppReceivedPath,
+    AssetPathEntity? whatsAppSentPath,
     TaskStatus status,
   });
 }
@@ -66,35 +73,40 @@ class _$AssetPathsStateCopyWithImpl<$Res, $Val extends AssetPathsState>
     Object? defaultPath = freezed,
     Object? defaultReversedPath = freezed,
     Object? videosOnlyPath = freezed,
+    Object? whatsAppReceivedPath = freezed,
+    Object? whatsAppSentPath = freezed,
     Object? status = null,
   }) {
     return _then(
       _value.copyWith(
-            paths:
-                null == paths
-                    ? _value.paths
-                    : paths // ignore: cast_nullable_to_non_nullable
-                        as List<AssetPathEntity>,
-            defaultPath:
-                freezed == defaultPath
-                    ? _value.defaultPath
-                    : defaultPath // ignore: cast_nullable_to_non_nullable
-                        as AssetPathEntity?,
-            defaultReversedPath:
-                freezed == defaultReversedPath
-                    ? _value.defaultReversedPath
-                    : defaultReversedPath // ignore: cast_nullable_to_non_nullable
-                        as AssetPathEntity?,
-            videosOnlyPath:
-                freezed == videosOnlyPath
-                    ? _value.videosOnlyPath
-                    : videosOnlyPath // ignore: cast_nullable_to_non_nullable
-                        as AssetPathEntity?,
-            status:
-                null == status
-                    ? _value.status
-                    : status // ignore: cast_nullable_to_non_nullable
-                        as TaskStatus,
+            paths: null == paths
+                ? _value.paths
+                : paths // ignore: cast_nullable_to_non_nullable
+                      as List<AssetPathEntity>,
+            defaultPath: freezed == defaultPath
+                ? _value.defaultPath
+                : defaultPath // ignore: cast_nullable_to_non_nullable
+                      as AssetPathEntity?,
+            defaultReversedPath: freezed == defaultReversedPath
+                ? _value.defaultReversedPath
+                : defaultReversedPath // ignore: cast_nullable_to_non_nullable
+                      as AssetPathEntity?,
+            videosOnlyPath: freezed == videosOnlyPath
+                ? _value.videosOnlyPath
+                : videosOnlyPath // ignore: cast_nullable_to_non_nullable
+                      as AssetPathEntity?,
+            whatsAppReceivedPath: freezed == whatsAppReceivedPath
+                ? _value.whatsAppReceivedPath
+                : whatsAppReceivedPath // ignore: cast_nullable_to_non_nullable
+                      as AssetPathEntity?,
+            whatsAppSentPath: freezed == whatsAppSentPath
+                ? _value.whatsAppSentPath
+                : whatsAppSentPath // ignore: cast_nullable_to_non_nullable
+                      as AssetPathEntity?,
+            status: null == status
+                ? _value.status
+                : status // ignore: cast_nullable_to_non_nullable
+                      as TaskStatus,
           )
           as $Val,
     );
@@ -115,6 +127,8 @@ abstract class _$$AssetPathsStateImplCopyWith<$Res>
     AssetPathEntity? defaultPath,
     AssetPathEntity? defaultReversedPath,
     AssetPathEntity? videosOnlyPath,
+    AssetPathEntity? whatsAppReceivedPath,
+    AssetPathEntity? whatsAppSentPath,
     TaskStatus status,
   });
 }
@@ -137,35 +151,40 @@ class __$$AssetPathsStateImplCopyWithImpl<$Res>
     Object? defaultPath = freezed,
     Object? defaultReversedPath = freezed,
     Object? videosOnlyPath = freezed,
+    Object? whatsAppReceivedPath = freezed,
+    Object? whatsAppSentPath = freezed,
     Object? status = null,
   }) {
     return _then(
       _$AssetPathsStateImpl(
-        paths:
-            null == paths
-                ? _value._paths
-                : paths // ignore: cast_nullable_to_non_nullable
-                    as List<AssetPathEntity>,
-        defaultPath:
-            freezed == defaultPath
-                ? _value.defaultPath
-                : defaultPath // ignore: cast_nullable_to_non_nullable
-                    as AssetPathEntity?,
-        defaultReversedPath:
-            freezed == defaultReversedPath
-                ? _value.defaultReversedPath
-                : defaultReversedPath // ignore: cast_nullable_to_non_nullable
-                    as AssetPathEntity?,
-        videosOnlyPath:
-            freezed == videosOnlyPath
-                ? _value.videosOnlyPath
-                : videosOnlyPath // ignore: cast_nullable_to_non_nullable
-                    as AssetPathEntity?,
-        status:
-            null == status
-                ? _value.status
-                : status // ignore: cast_nullable_to_non_nullable
-                    as TaskStatus,
+        paths: null == paths
+            ? _value._paths
+            : paths // ignore: cast_nullable_to_non_nullable
+                  as List<AssetPathEntity>,
+        defaultPath: freezed == defaultPath
+            ? _value.defaultPath
+            : defaultPath // ignore: cast_nullable_to_non_nullable
+                  as AssetPathEntity?,
+        defaultReversedPath: freezed == defaultReversedPath
+            ? _value.defaultReversedPath
+            : defaultReversedPath // ignore: cast_nullable_to_non_nullable
+                  as AssetPathEntity?,
+        videosOnlyPath: freezed == videosOnlyPath
+            ? _value.videosOnlyPath
+            : videosOnlyPath // ignore: cast_nullable_to_non_nullable
+                  as AssetPathEntity?,
+        whatsAppReceivedPath: freezed == whatsAppReceivedPath
+            ? _value.whatsAppReceivedPath
+            : whatsAppReceivedPath // ignore: cast_nullable_to_non_nullable
+                  as AssetPathEntity?,
+        whatsAppSentPath: freezed == whatsAppSentPath
+            ? _value.whatsAppSentPath
+            : whatsAppSentPath // ignore: cast_nullable_to_non_nullable
+                  as AssetPathEntity?,
+        status: null == status
+            ? _value.status
+            : status // ignore: cast_nullable_to_non_nullable
+                  as TaskStatus,
       ),
     );
   }
@@ -179,6 +198,8 @@ class _$AssetPathsStateImpl extends _AssetPathsState {
     this.defaultPath,
     this.defaultReversedPath,
     this.videosOnlyPath,
+    this.whatsAppReceivedPath,
+    this.whatsAppSentPath,
     this.status = TaskStatus.initial,
   }) : _paths = paths,
        super._();
@@ -198,13 +219,19 @@ class _$AssetPathsStateImpl extends _AssetPathsState {
   final AssetPathEntity? defaultReversedPath;
   @override
   final AssetPathEntity? videosOnlyPath;
+
+  /// Null if there are none.
+  @override
+  final AssetPathEntity? whatsAppReceivedPath;
+  @override
+  final AssetPathEntity? whatsAppSentPath;
   @override
   @JsonKey()
   final TaskStatus status;
 
   @override
   String toString() {
-    return 'AssetPathsState(paths: $paths, defaultPath: $defaultPath, defaultReversedPath: $defaultReversedPath, videosOnlyPath: $videosOnlyPath, status: $status)';
+    return 'AssetPathsState(paths: $paths, defaultPath: $defaultPath, defaultReversedPath: $defaultReversedPath, videosOnlyPath: $videosOnlyPath, whatsAppReceivedPath: $whatsAppReceivedPath, whatsAppSentPath: $whatsAppSentPath, status: $status)';
   }
 
   @override
@@ -219,6 +246,10 @@ class _$AssetPathsStateImpl extends _AssetPathsState {
                 other.defaultReversedPath == defaultReversedPath) &&
             (identical(other.videosOnlyPath, videosOnlyPath) ||
                 other.videosOnlyPath == videosOnlyPath) &&
+            (identical(other.whatsAppReceivedPath, whatsAppReceivedPath) ||
+                other.whatsAppReceivedPath == whatsAppReceivedPath) &&
+            (identical(other.whatsAppSentPath, whatsAppSentPath) ||
+                other.whatsAppSentPath == whatsAppSentPath) &&
             (identical(other.status, status) || other.status == status));
   }
 
@@ -229,6 +260,8 @@ class _$AssetPathsStateImpl extends _AssetPathsState {
     defaultPath,
     defaultReversedPath,
     videosOnlyPath,
+    whatsAppReceivedPath,
+    whatsAppSentPath,
     status,
   );
 
@@ -250,6 +283,8 @@ abstract class _AssetPathsState extends AssetPathsState {
     final AssetPathEntity? defaultPath,
     final AssetPathEntity? defaultReversedPath,
     final AssetPathEntity? videosOnlyPath,
+    final AssetPathEntity? whatsAppReceivedPath,
+    final AssetPathEntity? whatsAppSentPath,
     final TaskStatus status,
   }) = _$AssetPathsStateImpl;
   const _AssetPathsState._() : super._();
@@ -262,6 +297,12 @@ abstract class _AssetPathsState extends AssetPathsState {
   AssetPathEntity? get defaultReversedPath;
   @override
   AssetPathEntity? get videosOnlyPath;
+
+  /// Null if there are none.
+  @override
+  AssetPathEntity? get whatsAppReceivedPath;
+  @override
+  AssetPathEntity? get whatsAppSentPath;
   @override
   TaskStatus get status;
 

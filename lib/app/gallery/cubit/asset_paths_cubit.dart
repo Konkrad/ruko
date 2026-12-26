@@ -4,6 +4,8 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:photo_manager/photo_manager.dart';
 import 'package:ruko/app/gallery/utils/filter_options.dart';
 import 'package:ruko/core/enums/status.dart';
+import 'package:ruko/core/error_logger/error_log.dart';
+import 'package:ruko/core/error_logger/error_logger.dart';
 
 part 'asset_paths_cubit.freezed.dart';
 part 'asset_paths_state.dart';
@@ -14,6 +16,31 @@ class AssetPathsCubit extends Cubit<AssetPathsState> {
   }) : super(const AssetPathsState());
 
   final bool onlyAll;
+
+  Future<AssetPathEntity?> _loadWhatsApp({required bool sent}) async {
+    try {
+      final filter = await FilterOptions.whatsApp(sent: sent);
+      if (filter == null) return null;
+      final paths = await PhotoManager.getAssetPathList(
+        onlyAll: true,
+        filterOption: filter,
+        type: RequestType.common,
+      );
+      final path = paths.firstOrNull;
+      return path == null || await path.assetCountAsync == 0 ? null : path;
+    } catch (e, st) {
+      // No reason to not show the other photos.
+      ErrorLogger.instance.capture(
+        message: 'Failed to load the WhatsApp folders.',
+        source: ErrorSource.manual,
+        severity: ErrorSeverity.warning,
+        error: e,
+        stackTrace: st,
+        context: 'AssetPathsCubit.loadPaths',
+      );
+      return null;
+    }
+  }
 
   Future<void> loadPaths() async {
     emit(state.copyWith(status: TaskStatus.running));
@@ -37,6 +64,8 @@ class AssetPathsCubit extends Cubit<AssetPathsState> {
       filterOption: newestFirst,
       type: RequestType.video,
     );
+    final whatsAppReceivedPath = await _loadWhatsApp(sent: false);
+    final whatsAppSentPath = await _loadWhatsApp(sent: true);
 
     emit(
       state.copyWith(
@@ -45,6 +74,8 @@ class AssetPathsCubit extends Cubit<AssetPathsState> {
         defaultReversedPath: defaultReversedPath.firstOrNull,
         // Android leaves out empty albums.
         videosOnlyPath: videosOnlyPath.firstOrNull,
+        whatsAppReceivedPath: whatsAppReceivedPath,
+        whatsAppSentPath: whatsAppSentPath,
         status: TaskStatus.success,
       ),
     );

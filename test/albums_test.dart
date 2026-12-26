@@ -11,6 +11,7 @@ import 'package:ruko/app/gallery/cubit/trash_cubit.dart';
 import 'package:ruko/app/gallery/ui/categories/albums_page.dart';
 import 'package:ruko/app/gallery/ui/generic_swiper_page.dart';
 import 'package:ruko/app/gallery/ui/widgets/swiper/swiper.dart';
+import 'package:ruko/app/gallery/utils/filter_options.dart';
 import 'package:ruko/core/router/router.dart';
 import 'package:ruko/core/theme/theme_data.dart';
 
@@ -102,6 +103,62 @@ void main() {
       tester.widget<AssetSwiper>(deck).cards.map((e) => e.single.id),
       ids(15, 22),
     );
+  });
+
+  testWidgets('separates what was received and sent over WhatsApp', (
+    tester,
+  ) async {
+    tester.view
+      ..physicalSize = const Size(1170, 2532)
+      ..devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    FilterOptions.sortsByTaken = true;
+    addTearDown(() => FilterOptions.sortsByTaken = false);
+    const media = 'Android/media/com.whatsapp/WhatsApp/Media';
+    FakeLibrary(30).folders.addAll({
+      '20': '$media/WhatsApp Images/',
+      '21': '$media/WhatsApp Video/',
+      '22': '$media/WhatsApp Images/',
+      '23': '$media/WhatsApp Images/Sent/',
+      '24': '$media/WhatsApp Video/Sent/',
+    });
+    final router = AppRouter();
+    await tester.pumpWidget(
+      Builder(
+        builder: (context) => MaterialApp.router(
+          theme: theme(context),
+          routerConfig: router.config(),
+        ),
+      ),
+    );
+    Future<void> open(String mode, List<String> ids) async {
+      expect(find.text('${ids.length} left'), findsOneWidget);
+      expect(find.text('30 left'), findsNWidgets(2));
+      await tester.tap(find.text(mode));
+      await settle(tester);
+      final deck = find.descendant(
+        of: find.byType(GenericSwiperPage),
+        matching: find.byType(AssetSwiper),
+      );
+      expect(
+        tester.widget<AssetSwiper>(deck).cards.map((e) => e.single.id),
+        ids,
+      );
+      expect(find.text(mode), findsWidgets, reason: 'on the cards');
+      expect(
+        find.text('${ids.length} of ${ids.length} left'),
+        findsOneWidget,
+      );
+    }
+
+    await settle(tester);
+    await tester.tap(find.byIcon(Pixel.folder));
+    await settle(tester);
+    await open('whatsapp received', ['20', '21', '22']);
+    // Closing the deck leads back to the menu.
+    await tester.tap(find.byIcon(Pixel.close));
+    await settle(tester);
+    await open('whatsapp sent', ['23', '24']);
   });
 
   testWidgets('tells how much is left in each album', (tester) async {

@@ -55,6 +55,7 @@ Ruko helps you clean your camera roll. Inspired by the familiar swipe mechanics 
 - **📍 GPS Tag**: See on each photo whether its location is saved in it
 - **🔢 See What's Left**: Every deck, album and mode shows how many photos are still to go
 - **✅ Remembers What You Kept**: Photos you decided on don't come up again
+- **📨 WhatsApp Received & Sent**: Go through what others sent you separately from what you sent
 - **💬 Save WhatsApp**: Copy the WhatsApp pictures you kept to your camera folder, so your backup includes them
 - **✂️ Video Trimming**: Cut off both ends of a video and keep only the good part
 

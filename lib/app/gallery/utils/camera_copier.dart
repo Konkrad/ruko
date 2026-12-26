@@ -5,9 +5,18 @@ const _channel = MethodChannel('camera_copier');
 
 /// Whether someone sent this over WhatsApp. Only Android has folders.
 bool isFromWhatsApp(AssetEntity asset) {
-  final folder = '/${asset.relativePath ?? ''}/'.toLowerCase();
+  final folder = _folderOf(asset);
   return folder.contains('whatsapp') && !folder.contains('/sent/');
 }
+
+/// Whether the user sent this over WhatsApp, which has a folder for these.
+bool isSentOverWhatsApp(AssetEntity asset) {
+  final folder = _folderOf(asset);
+  return folder.contains('whatsapp') && folder.contains('/sent/');
+}
+
+String _folderOf(AssetEntity asset) =>
+    '/${asset.relativePath ?? ''}/'.toLowerCase();
 
 /// Copies the asset into the folder of the camera, with its original date.
 /// Returns the id of the copy.

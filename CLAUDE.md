@@ -99,7 +99,7 @@ With `stack: true`, `AssetsPaginatorCubit` groups neighbours in `state.stacks` t
 
 ### Cleanup Modes
 
-All modes feed into `GenericSwiperPage`. Modes include: Camera (Android), By Month, By Location, Screenshots, Videos Only, Shuffle, Oldest First, Albums.
+All modes feed into `GenericSwiperPage`. Modes include: Camera (Android), WhatsApp received/sent (Android 10+, by folder), By Month, By Location, Screenshots, Videos Only, Shuffle, Oldest First, Albums.
 
 ## Code Generation
 

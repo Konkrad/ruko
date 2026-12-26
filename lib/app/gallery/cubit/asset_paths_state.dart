@@ -7,6 +7,10 @@ class AssetPathsState with _$AssetPathsState {
     AssetPathEntity? defaultPath,
     AssetPathEntity? defaultReversedPath,
     AssetPathEntity? videosOnlyPath,
+
+    /// Null if there are none.
+    AssetPathEntity? whatsAppReceivedPath,
+    AssetPathEntity? whatsAppSentPath,
     @Default(TaskStatus.initial) TaskStatus status,
   }) = _AssetPathsState;
 

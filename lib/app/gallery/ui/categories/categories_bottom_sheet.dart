@@ -32,6 +32,8 @@ class _CategoriesBottomSheetPageState extends State<CategoriesBottomSheetPage> {
     for (final path in [
       paths.defaultPath,
       paths.videosOnlyPath,
+      paths.whatsAppReceivedPath,
+      paths.whatsAppSentPath,
       context.read<AlbumsCubit>().state.camera?.path,
     ]) {
       if (path != null) counts.count(path);
@@ -79,6 +81,33 @@ class _CategoriesBottomSheetPageState extends State<CategoriesBottomSheetPage> {
                     HapticFeedback.selectionClick();
                     context.router.push(
                       GenericSwiperRoute(title: camera.name, path: camera.path),
+                    );
+                  },
+                ),
+              if (paths.whatsAppReceivedPath case final path?)
+                ListTile(
+                  leading: Icon(Pixel.messagearrowleft),
+                  title: const Text("whatsapp received").bodySmall(),
+                  trailing: _buildLeft(path),
+                  onTap: () {
+                    HapticFeedback.selectionClick();
+                    context.router.push(
+                      GenericSwiperRoute(
+                        title: "WhatsApp received",
+                        path: path,
+                      ),
+                    );
+                  },
+                ),
+              if (paths.whatsAppSentPath case final path?)
+                ListTile(
+                  leading: Icon(Pixel.messagearrowright),
+                  title: const Text("whatsapp sent").bodySmall(),
+                  trailing: _buildLeft(path),
+                  onTap: () {
+                    HapticFeedback.selectionClick();
+                    context.router.push(
+                      GenericSwiperRoute(title: "WhatsApp sent", path: path),
                     );
                   },
                 ),

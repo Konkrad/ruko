@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:photo_manager/photo_manager.dart';
+import 'package:ruko/app/gallery/utils/camera_copier.dart';
 import 'package:ruko/core/theme/text_extension.dart';
 
-/// Name of the folder a photo is in. Only Android has these.
+/// Name of the folder a photo is in, or who sent it. Only Android has these.
 class FolderTag extends StatelessWidget {
   const FolderTag(this.asset, {super.key});
 
@@ -10,9 +11,13 @@ class FolderTag extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final folder = asset.relativePath
-        ?.split('/')
-        .lastWhere((e) => e.isNotEmpty, orElse: () => '');
+    final folder = isFromWhatsApp(asset)
+        ? 'whatsapp received'
+        : isSentOverWhatsApp(asset)
+        ? 'whatsapp sent'
+        : asset.relativePath
+              ?.split('/')
+              .lastWhere((e) => e.isNotEmpty, orElse: () => '');
     if (folder == null || folder.isEmpty) return const SizedBox.shrink();
     return IgnorePointer(
       child: Container(

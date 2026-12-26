@@ -26,8 +26,12 @@ class CountsCubit extends Cubit<Map<String, List<CountedAsset>>> {
   final Set<String> _deleted = {};
   final Map<String, Future<void>> _running = {};
 
-  // The album with all photos has the same id as the one with all videos.
-  static String _keyOf(AssetPathEntity path) => '${path.id} ${path.type.value}';
+  // The id is the same for all photos, all videos and everything of WhatsApp.
+  static String _keyOf(AssetPathEntity path) => [
+    path.id,
+    path.type.value,
+    if (path.filterOption case final SqlCustomFilter filter) filter.where,
+  ].join(' ');
 
   static CountedAsset counted(AssetEntity asset) =>
       (id: asset.id, key: KeptState.keyOf(asset));

@@ -156,7 +156,10 @@ class _AssetSwiperState extends State<AssetSwiper> {
         ),
       );
     }
-    final kept = context.read<AssetsPaginatorCubit>().keptAssets.length;
+    final keptAssets = context.read<AssetsPaginatorCubit>().keptAssets;
+    final kept = keptAssets.length;
+    final unsaved = context.watch<KeptCubit>().state.unsaved;
+    final canCopy = keptAssets.any((e) => unsaved.containsKey(e.id));
     return Center(
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -167,6 +170,11 @@ class _AssetSwiperState extends State<AssetSwiper> {
             Text(
               "you kept $kept here",
             ).bodySmall(fontSize: 10, opacity: 0.75),
+            if (canCopy)
+              StyledButton.filled(
+                title: "copy ${unsaved.length} to camera",
+                onPressed: () => context.router.push(const SaveWhatsAppRoute()),
+              ),
             StyledButton.filled(title: "go again", onPressed: _startOver),
           ],
         ],

@@ -71,15 +71,6 @@ class _CategoriesBottomSheetPageState extends State<CategoriesBottomSheetPage> {
           child: Column(
             spacing: 8,
             children: [
-              if (unsaved > 0)
-                ListTile(
-                  leading: Icon(Pixel.save),
-                  title: Text("save whatsapp ($unsaved)").bodySmall(),
-                  onTap: () {
-                    HapticFeedback.selectionClick();
-                    context.router.push(const SaveWhatsAppRoute());
-                  },
-                ),
               if (camera != null)
                 ListTile(
                   leading: Icon(Pixel.camera),
@@ -117,6 +108,20 @@ class _CategoriesBottomSheetPageState extends State<CategoriesBottomSheetPage> {
                     context.router.push(
                       GenericSwiperRoute(title: "WhatsApp sent", path: path),
                     );
+                  },
+                ),
+              if (unsaved > 0 || paths.whatsAppReceivedPath != null)
+                ListTile(
+                  leading: Icon(Pixel.save),
+                  title: const Text("copy whatsapp to camera").bodySmall(),
+                  trailing: unsaved == 0
+                      ? null
+                      : Text(
+                          "$unsaved kept",
+                        ).bodySmall(fontSize: 10, opacity: 0.75),
+                  onTap: () {
+                    HapticFeedback.selectionClick();
+                    context.router.push(const SaveWhatsAppRoute());
                   },
                 ),
               ListTile(

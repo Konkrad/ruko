@@ -179,6 +179,45 @@ void main() {
     expect(find.text('all done!'), findsOneWidget);
   });
 
+  testWidgets('offers to copy what was kept at the end of a deck', (
+    tester,
+  ) async {
+    tester.view
+      ..physicalSize = const Size(1170, 2532)
+      ..devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    final library = FakeLibrary(4)
+      ..folders.addAll({'0': _whatsApp, '1': _whatsApp, '2': _whatsApp});
+    final trash = TrashCubit();
+    final kept = KeptCubit();
+    Future<void> show() async {
+      await tester.pumpWidget(
+        MultiBlocProvider(
+          key: UniqueKey(),
+          providers: [
+            BlocProvider.value(value: trash),
+            BlocProvider.value(value: kept),
+            BlocProvider(create: (_) => CountsCubit(trash: trash)),
+          ],
+          child: MaterialApp(home: GenericSwiperPage(path: library.path)),
+        ),
+      );
+      await settle(tester);
+    }
+
+    // Nothing from WhatsApp was kept.
+    trash.addAll([for (final id in '012'.split('')) library.asset(id)]);
+    kept.keep([library.asset('3')]);
+    await show();
+    expect(find.text('all done!'), findsOneWidget);
+    expect(find.textContaining('to camera'), findsNothing);
+
+    trash.restore({'0', '1'});
+    kept.keep([library.asset('0'), library.asset('1')]);
+    await show();
+    expect(button('copy 2 to camera'), findsOneWidget);
+  });
+
   testWidgets('copies kept WhatsApp photos to the camera folder', (
     tester,
   ) async {
@@ -228,7 +267,7 @@ void main() {
     await tester.tap(button('copy 1 to camera'));
     await settle(tester);
     expect(copied, ['1', '3']);
-    expect(find.text('everything is saved'), findsOneWidget);
+    expect(find.text('nothing left to copy'), findsOneWidget);
     expect(kept.state.contains(library.asset('copy1')), isTrue);
 
     // Keeping them again doesn't copy them again.

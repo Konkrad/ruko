@@ -75,6 +75,7 @@ class CameraCopier(private val context: Context, messenger: BinaryMessenger) {
                 checkNotNull(input) { "Could not read $source" }
                 file.outputStream().use { input.copyTo(it) }
             }
+            check(file.length() > 0) { "$source is empty" }
             if (!isVideo) addDate(file, takenMs)
 
             val uri = checkNotNull(resolver.insert(collection, values)) { "Could not create the copy" }

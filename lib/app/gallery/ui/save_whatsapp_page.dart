@@ -73,12 +73,22 @@ class _SaveWhatsAppPageState extends State<SaveWhatsAppPage> {
     final assets = _assets?.where((e) => unsaved.containsKey(e.id)).toList();
     return Scaffold(
       backgroundColor: Colors.black,
-      appBar: const CustomAppbar(title: "Save WhatsApp"),
+      appBar: const CustomAppbar(title: "Copy to camera"),
       body: SafeArea(
         child: switch (assets) {
           null => const Center(child: CircularProgressIndicator()),
           [] => Center(
-            child: const Text("everything is saved").bodySmall(),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              spacing: 12,
+              children: [
+                const Text("nothing left to copy").bodySmall(),
+                const Text(
+                  "what you keep in whatsapp received shows up here",
+                  textAlign: TextAlign.center,
+                ).bodySmall(fontSize: 10, opacity: 0.75),
+              ],
+            ).p(all: 24),
           ),
           _ => _buildList(assets),
         },

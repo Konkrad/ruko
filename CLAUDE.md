@@ -52,8 +52,9 @@ Core/Infra       → lib/core/               (DI, routing, theme, utilities)
 | `AssetPathsCubit` | Root | Album path entities from photo library |
 | `AssetsPaginatorCubit` | Per swiper page | Thread-safe paginated photo stream (uses `Mutex`) |
 | `TrashCubit` | Root, persisted | Ruko's own trash bin: swiped away assets, untouched on the device until the bin is emptied |
+| `KeptCubit` | Root, persisted | What was swiped right, so decks skip it. Also which kept WhatsApp media still has to be copied to the camera folder |
 
-All states are immutable via `freezed`. `hydrated_bloc` persists `TrashCubit` across restarts.
+All states are immutable via `freezed`. `hydrated_bloc` persists `TrashCubit` and `KeptCubit` across restarts.
 
 ### Navigation (`auto_route`)
 
@@ -66,6 +67,7 @@ Routes are defined in `lib/core/router/router.dart` and **generated** into `rout
 - `TrashRoute` — review, restore or empty the trash bin
 - `FSAssetRoute` — full-screen photo/video detail
 - `PickBestRoute` — compare the photos of a stack, pops with the ids to keep
+- `SaveWhatsAppRoute` — copy kept WhatsApp media to `DCIM/Camera`, for those who only back that up (`CameraCopier.kt`, Android 10+)
 - `TrimVideoRoute` — cut off both ends of a video, opened from the full-screen view
 
 ### App Initialization Flow

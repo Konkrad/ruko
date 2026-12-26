@@ -9,6 +9,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:photo_manager/photo_manager.dart';
 import 'package:pixelarticons/pixel.dart';
 import 'package:ruko/app/gallery/cubit/assets_paginator_cubit.dart';
+import 'package:ruko/app/gallery/cubit/kept_cubit.dart';
 import 'package:ruko/app/gallery/cubit/trash_cubit.dart';
 import 'package:ruko/app/gallery/ui/widgets/asset_entity_image.dart';
 import 'package:ruko/app/gallery/ui/widgets/swiper/custom_controller.dart';
@@ -17,6 +18,8 @@ import 'package:ruko/core/extensions/core_extensions.dart';
 import 'package:ruko/core/router/router.gr.dart';
 import 'package:ruko/core/limiters/throttler.dart';
 import 'package:ruko/core/theme/button.dart';
+import 'package:ruko/core/theme/text_extension.dart';
+import 'package:ruko/core/paginator/paginator.dart';
 
 class AssetSwiper extends StatefulWidget {
   const AssetSwiper({
@@ -38,6 +41,10 @@ class _AssetSwiperState extends State<AssetSwiper> {
 
   /// First asset of a card -> the assets that were picked as the best.
   final Map<String, Set<String>> _picks = {};
+
+  /// How many cards are gone. The controller can't be listened to for this, as
+  /// it also notifies while building.
+  int _swiped = 0;
 
   int? get cardIndex => controller.cardIndex;
 
@@ -61,14 +68,17 @@ class _AssetSwiperState extends State<AssetSwiper> {
         .take(index)
         .where((card) => card.every((e) => ids.contains(e.id)))
         .length;
+    setState(() => _swiped -= removed);
     controller.setCardIndex(index - removed);
   }
 
   void _onSwipeEnd(int nextIndex, SwiperActivity activity) {
+    setState(() => _swiped = nextIndex);
     context.read<AssetsPaginatorCubit>().indexChanged(
       widget.cards.take(nextIndex).fold(0, (sum, card) => sum + card.length),
     );
     final trash = context.read<TrashCubit>();
+    final kept = context.read<KeptCubit>();
     // Not using the previous index, it's outdated when swiping quickly.
     final swiped = switch (activity) {
       Swipe() => widget.cards.elementAtOrNull(nextIndex - 1),
@@ -78,12 +88,17 @@ class _AssetSwiperState extends State<AssetSwiper> {
     if (swiped == null) return;
     final picks = _picks.remove(swiped.first.id);
     if (activity is Swipe && activity.direction == AxisDirection.left) {
+      kept.forget(swiped);
       trash.addAll(swiped);
     } else if (activity is Swipe && picks != null) {
       trash.restore({...picks});
-      trash.addAll(swiped.where((e) => !picks.contains(e.id)));
+      final rest = swiped.where((e) => !picks.contains(e.id));
+      kept.forget(rest);
+      trash.addAll(rest);
+      kept.keep(swiped.where((e) => picks.contains(e.id)));
     } else {
       trash.restore({for (final asset in swiped) asset.id});
+      activity is Swipe ? kept.keep(swiped) : kept.forget(swiped);
     }
   }
 
@@ -97,8 +112,45 @@ class _AssetSwiperState extends State<AssetSwiper> {
     controller.swipeRight();
   }
 
+  Future<void> _startOver() async {
+    HapticFeedback.selectionClick();
+    final cubit = context.read<AssetsPaginatorCubit>();
+    context.read<KeptCubit>().forget(cubit.keptAssets);
+    cubit.clear();
+    _swiped = 0;
+    // Lets go of the old cards, so that the new ones start from the first.
+    await WidgetsBinding.instance.endOfFrame;
+    if (!cubit.isClosed) await cubit.loadNextPage();
+  }
+
+  Widget _buildDone(AssetsPaginatorState state) {
+    if (state.status == PaginatorStatus.error) {
+      return Center(child: const Text("couldn't load the photos").bodySmall());
+    }
+    if (!state.isDone) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    final kept = context.read<AssetsPaginatorCubit>().keptAssets.length;
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        spacing: 24,
+        children: [
+          const Text("all done!").bodySmall(),
+          if (kept > 0) ...[
+            Text(
+              "you kept $kept here",
+            ).bodySmall(fontSize: 10, opacity: 0.75),
+            StyledButton.filled(title: "go again", onPressed: _startOver),
+          ],
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final state = context.watch<AssetsPaginatorCubit>().state;
     return SafeArea(
       child: Padding(
         padding: const EdgeInsets.all(12),
@@ -108,7 +160,9 @@ class _AssetSwiperState extends State<AssetSwiper> {
               spacing: 24,
               children: [
                 Flexible(
-                  child:
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
                       AppinioSwiper(
                         controller: controller,
                         swipeOptions: SwipeOptions.symmetric(
@@ -143,6 +197,9 @@ class _AssetSwiperState extends State<AssetSwiper> {
                         curve: Curves.fastOutSlowIn,
                         duration: 850.ms,
                       ),
+                      if (_swiped >= widget.cards.length) _buildDone(state),
+                    ],
+                  ),
                 ),
                 Row(
                   spacing: 24,
@@ -218,7 +275,7 @@ class _AssetSwiperState extends State<AssetSwiper> {
               ],
             ),
           ],
-        ).fallback(const SizedBox.shrink(), when: widget.cards.isEmpty),
+        ).fallback(_buildDone(state), when: widget.cards.isEmpty),
       ),
     );
   }

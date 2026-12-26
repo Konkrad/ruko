@@ -24,6 +24,9 @@ mixin _$AssetsPaginatorState {
   PaginatorStatus get status => throw _privateConstructorUsedError;
   int? get currentPage => throw _privateConstructorUsedError;
 
+  /// Whether there is nothing left to load.
+  bool get isDone => throw _privateConstructorUsedError;
+
   /// Create a copy of AssetsPaginatorState
   /// with the given fields replaced by the non-null parameter values.
   @JsonKey(includeFromJson: false, includeToJson: false)
@@ -43,6 +46,7 @@ abstract class $AssetsPaginatorStateCopyWith<$Res> {
     Map<String, String> stacks,
     PaginatorStatus status,
     int? currentPage,
+    bool isDone,
   });
 }
 
@@ -68,29 +72,30 @@ class _$AssetsPaginatorStateCopyWithImpl<
     Object? stacks = null,
     Object? status = null,
     Object? currentPage = freezed,
+    Object? isDone = null,
   }) {
     return _then(
       _value.copyWith(
-            assets:
-                null == assets
-                    ? _value.assets
-                    : assets // ignore: cast_nullable_to_non_nullable
-                        as List<AssetEntity>,
-            stacks:
-                null == stacks
-                    ? _value.stacks
-                    : stacks // ignore: cast_nullable_to_non_nullable
-                        as Map<String, String>,
-            status:
-                null == status
-                    ? _value.status
-                    : status // ignore: cast_nullable_to_non_nullable
-                        as PaginatorStatus,
-            currentPage:
-                freezed == currentPage
-                    ? _value.currentPage
-                    : currentPage // ignore: cast_nullable_to_non_nullable
-                        as int?,
+            assets: null == assets
+                ? _value.assets
+                : assets // ignore: cast_nullable_to_non_nullable
+                      as List<AssetEntity>,
+            stacks: null == stacks
+                ? _value.stacks
+                : stacks // ignore: cast_nullable_to_non_nullable
+                      as Map<String, String>,
+            status: null == status
+                ? _value.status
+                : status // ignore: cast_nullable_to_non_nullable
+                      as PaginatorStatus,
+            currentPage: freezed == currentPage
+                ? _value.currentPage
+                : currentPage // ignore: cast_nullable_to_non_nullable
+                      as int?,
+            isDone: null == isDone
+                ? _value.isDone
+                : isDone // ignore: cast_nullable_to_non_nullable
+                      as bool,
           )
           as $Val,
     );
@@ -111,6 +116,7 @@ abstract class _$$AssetsPaginatorStateImplCopyWith<$Res>
     Map<String, String> stacks,
     PaginatorStatus status,
     int? currentPage,
+    bool isDone,
   });
 }
 
@@ -132,29 +138,30 @@ class __$$AssetsPaginatorStateImplCopyWithImpl<$Res>
     Object? stacks = null,
     Object? status = null,
     Object? currentPage = freezed,
+    Object? isDone = null,
   }) {
     return _then(
       _$AssetsPaginatorStateImpl(
-        assets:
-            null == assets
-                ? _value._assets
-                : assets // ignore: cast_nullable_to_non_nullable
-                    as List<AssetEntity>,
-        stacks:
-            null == stacks
-                ? _value._stacks
-                : stacks // ignore: cast_nullable_to_non_nullable
-                    as Map<String, String>,
-        status:
-            null == status
-                ? _value.status
-                : status // ignore: cast_nullable_to_non_nullable
-                    as PaginatorStatus,
-        currentPage:
-            freezed == currentPage
-                ? _value.currentPage
-                : currentPage // ignore: cast_nullable_to_non_nullable
-                    as int?,
+        assets: null == assets
+            ? _value._assets
+            : assets // ignore: cast_nullable_to_non_nullable
+                  as List<AssetEntity>,
+        stacks: null == stacks
+            ? _value._stacks
+            : stacks // ignore: cast_nullable_to_non_nullable
+                  as Map<String, String>,
+        status: null == status
+            ? _value.status
+            : status // ignore: cast_nullable_to_non_nullable
+                  as PaginatorStatus,
+        currentPage: freezed == currentPage
+            ? _value.currentPage
+            : currentPage // ignore: cast_nullable_to_non_nullable
+                  as int?,
+        isDone: null == isDone
+            ? _value.isDone
+            : isDone // ignore: cast_nullable_to_non_nullable
+                  as bool,
       ),
     );
   }
@@ -168,6 +175,7 @@ class _$AssetsPaginatorStateImpl extends _AssetsPaginatorState {
     final Map<String, String> stacks = const {},
     this.status = PaginatorStatus.initial,
     this.currentPage,
+    this.isDone = false,
   }) : _assets = assets,
        _stacks = stacks,
        super._();
@@ -199,9 +207,14 @@ class _$AssetsPaginatorStateImpl extends _AssetsPaginatorState {
   @override
   final int? currentPage;
 
+  /// Whether there is nothing left to load.
+  @override
+  @JsonKey()
+  final bool isDone;
+
   @override
   String toString() {
-    return 'AssetsPaginatorState(assets: $assets, stacks: $stacks, status: $status, currentPage: $currentPage)';
+    return 'AssetsPaginatorState(assets: $assets, stacks: $stacks, status: $status, currentPage: $currentPage, isDone: $isDone)';
   }
 
   @override
@@ -213,7 +226,8 @@ class _$AssetsPaginatorStateImpl extends _AssetsPaginatorState {
             const DeepCollectionEquality().equals(other._stacks, _stacks) &&
             (identical(other.status, status) || other.status == status) &&
             (identical(other.currentPage, currentPage) ||
-                other.currentPage == currentPage));
+                other.currentPage == currentPage) &&
+            (identical(other.isDone, isDone) || other.isDone == isDone));
   }
 
   @override
@@ -223,6 +237,7 @@ class _$AssetsPaginatorStateImpl extends _AssetsPaginatorState {
     const DeepCollectionEquality().hash(_stacks),
     status,
     currentPage,
+    isDone,
   );
 
   /// Create a copy of AssetsPaginatorState
@@ -244,6 +259,7 @@ abstract class _AssetsPaginatorState extends AssetsPaginatorState {
     final Map<String, String> stacks,
     final PaginatorStatus status,
     final int? currentPage,
+    final bool isDone,
   }) = _$AssetsPaginatorStateImpl;
   const _AssetsPaginatorState._() : super._();
 
@@ -257,6 +273,10 @@ abstract class _AssetsPaginatorState extends AssetsPaginatorState {
   PaginatorStatus get status;
   @override
   int? get currentPage;
+
+  /// Whether there is nothing left to load.
+  @override
+  bool get isDone;
 
   /// Create a copy of AssetsPaginatorState
   /// with the given fields replaced by the non-null parameter values.

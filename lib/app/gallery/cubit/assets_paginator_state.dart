@@ -9,6 +9,9 @@ class AssetsPaginatorState with _$AssetsPaginatorState {
     @Default({}) Map<String, String> stacks,
     @Default(PaginatorStatus.initial) PaginatorStatus status,
     int? currentPage,
+
+    /// Whether there is nothing left to load.
+    @Default(false) bool isDone,
   }) = _AssetsPaginatorState;
   const AssetsPaginatorState._();
 

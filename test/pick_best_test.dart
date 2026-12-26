@@ -6,6 +6,7 @@ import 'package:hydrated_bloc/hydrated_bloc.dart';
 import 'package:photo_manager/photo_manager.dart';
 import 'package:pixelarticons/pixel.dart';
 import 'package:ruko/app/gallery/cubit/assets_paginator_cubit.dart';
+import 'package:ruko/app/gallery/cubit/kept_cubit.dart';
 import 'package:ruko/app/gallery/cubit/trash_cubit.dart';
 import 'package:ruko/app/gallery/ui/pick_best_page.dart';
 import 'package:ruko/app/gallery/ui/widgets/swiper/swiper.dart';
@@ -139,8 +140,11 @@ void main() {
     final trash = TrashCubit();
     final router = _Router();
     await tester.pumpWidget(
-      BlocProvider.value(
-        value: trash,
+      MultiBlocProvider(
+        providers: [
+          BlocProvider.value(value: trash),
+          BlocProvider(create: (_) => KeptCubit()),
+        ],
         child: Builder(
           builder: (context) => MaterialApp.router(
             theme: theme(context),

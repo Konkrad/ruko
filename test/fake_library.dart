@@ -35,6 +35,9 @@ class FakeLibrary {
   final Map<String, Uint8List> pictures = {};
   final Map<String, (double, double)> locations = {};
 
+  /// Only Android has these.
+  final Map<String, String> folders = {};
+
   /// Name -> photos, besides the one with all of them.
   final Map<String, List<String>> albums = {};
 
@@ -62,6 +65,7 @@ class FakeLibrary {
     'createDt': createdAt[id],
     'modifiedDt': createdAt[id],
     'favorite': false,
+    'relativePath': folders[id],
     'lat': locations[id]?.$1 ?? 0.0,
     'lng': locations[id]?.$2 ?? 0.0,
   };
@@ -74,6 +78,7 @@ class FakeLibrary {
     width: 10,
     height: 10,
     createDateSecond: createdAt[id],
+    relativePath: folders[id],
   );
 
   Future<Object?> _handle(MethodCall call) async {

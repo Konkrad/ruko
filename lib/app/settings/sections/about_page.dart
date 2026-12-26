@@ -1,8 +1,10 @@
 import 'package:auto_route/auto_route.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:gap/gap.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:ruko/app/gallery/cubit/kept_cubit.dart';
 import 'package:ruko/core/app_info/app_info.dart';
 import 'package:ruko/core/error_logger/error_log.dart';
 import 'package:ruko/core/error_logger/error_logger.dart';
@@ -45,8 +47,36 @@ class _AboutPageState extends State<AboutPage> {
     }
   }
 
+  Future<void> _startOver() async {
+    HapticFeedback.selectionClick();
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text("start over?").bodySmall(),
+        content: const Text(
+          "you'll see everything you kept again. nothing is deleted.",
+        ).bodySmall(fontSize: 10),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text("cancel").bodySmall(fontSize: 10),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text("start over").bodySmall(fontSize: 10),
+          ),
+        ],
+      ),
+    );
+    if (!mounted || confirmed != true) return;
+    context.read<KeptCubit>().forgetAll();
+    // Loads the deck from the start.
+    context.router.replaceAll([const SplashRouteRoute()]);
+  }
+
   @override
   Widget build(BuildContext context) {
+    final kept = context.watch<KeptCubit>().state.kept.length;
     return Scaffold(
       appBar: const CustomAppbar(title: 'ruko.'),
       extendBodyBehindAppBar: true,
@@ -81,6 +111,16 @@ class _AboutPageState extends State<AboutPage> {
                 title: 'place names',
                 subtitle:
                     'looked up on your phone, in a list of towns from geonames.org (cc by 4.0).',
+              ),
+              GestureDetector(
+                onTap: kept == 0 ? null : _startOver,
+                behavior: HitTestBehavior.opaque,
+                child: AboutItem(
+                  title: 'start over',
+                  subtitle: kept == 0
+                      ? 'ruko skips what you already kept. nothing yet.'
+                      : 'ruko skips the $kept you already kept. tap to see them again.',
+                ),
               ),
               GestureDetector(
                 onTap: _onVersionTap,

@@ -48,6 +48,7 @@ flutter {
 }
 
 dependencies {
+    implementation("androidx.exifinterface:exifinterface:1.3.7")
     val media3 = "1.9.2"
     implementation("androidx.media3:media3-transformer:$media3")
     implementation("androidx.media3:media3-container:$media3")

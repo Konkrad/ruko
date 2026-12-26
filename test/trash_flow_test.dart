@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hydrated_bloc/hydrated_bloc.dart';
 import 'package:pixelarticons/pixel.dart';
+import 'package:ruko/app/gallery/cubit/kept_cubit.dart';
 import 'package:ruko/app/gallery/cubit/trash_cubit.dart';
 import 'package:ruko/app/gallery/ui/generic_swiper_page.dart';
 import 'package:ruko/app/gallery/ui/trash_page.dart';
@@ -27,8 +28,11 @@ Future<TrashCubit> pump(WidgetTester tester, Widget page) async {
   addTearDown(tester.view.reset);
   final trash = TrashCubit();
   await tester.pumpWidget(
-    BlocProvider.value(
-      value: trash,
+    MultiBlocProvider(
+      providers: [
+        BlocProvider.value(value: trash),
+        BlocProvider(create: (_) => KeptCubit()),
+      ],
       child: Builder(
         builder: (context) => MaterialApp(theme: theme(context), home: page),
       ),

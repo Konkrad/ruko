@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:bloc/bloc.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:photo_manager/photo_manager.dart';
+import 'package:ruko/app/gallery/cubit/kept_cubit.dart';
 import 'package:ruko/app/gallery/cubit/trash_cubit.dart';
 import 'package:ruko/app/gallery/utils/get_deletable_assets.dart';
 import 'package:ruko/app/gallery/utils/photo_locations.dart';
@@ -18,8 +19,10 @@ part 'places_state.dart';
 
 /// Groups the photos of an album by the town they were taken in.
 class PlacesCubit extends Cubit<PlacesState> {
-  PlacesCubit(this.path, {required this.trash}) : super(const PlacesState()) {
+  PlacesCubit(this.path, {required this.trash, this.kept})
+    : super(const PlacesState()) {
     _trashChanges = trash.stream.listen((_) => _group());
+    _keptChanges = kept?.stream.listen((_) => _group());
     _deletions = trash.deletions.listen((ids) {
       _deleted.addAll(ids);
       _group();
@@ -31,8 +34,10 @@ class PlacesCubit extends Cubit<PlacesState> {
 
   final AssetPathEntity path;
   final TrashCubit trash;
+  final KeptCubit? kept;
   final _locations = sl<PhotoLocations>();
   late final StreamSubscription<TrashState> _trashChanges;
+  late final StreamSubscription<KeptState>? _keptChanges;
   late final StreamSubscription<Set<String>> _deletions;
   final Map<Town, List<(AssetEntity, double)>> _found = {};
   final Set<String> _deleted = {};
@@ -93,7 +98,10 @@ class PlacesCubit extends Cubit<PlacesState> {
     final places = <Place>[];
     for (final MapEntry(key: town, value: photos) in _found.entries) {
       final left = photos.where(
-        (e) => !trash.state.contains(e.$1.id) && !_deleted.contains(e.$1.id),
+        (e) =>
+            !trash.state.contains(e.$1.id) &&
+            !_deleted.contains(e.$1.id) &&
+            !(kept?.state.contains(e.$1) ?? false),
       );
       if (left.length < 2) continue;
       places.add(
@@ -111,6 +119,7 @@ class PlacesCubit extends Cubit<PlacesState> {
   @override
   Future<void> close() async {
     await _trashChanges.cancel();
+    await _keptChanges?.cancel();
     await _deletions.cancel();
     await super.close();
     // Keeps what was read so far when leaving early.

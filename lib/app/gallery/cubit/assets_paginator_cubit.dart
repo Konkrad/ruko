@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:bloc/bloc.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:photo_manager/photo_manager.dart';
+import 'package:ruko/app/gallery/cubit/kept_cubit.dart';
 import 'package:ruko/app/gallery/cubit/trash_cubit.dart';
 import 'package:ruko/app/gallery/utils/get_deletable_assets.dart';
 import 'package:ruko/app/gallery/utils/photo_locations.dart';
@@ -20,19 +21,26 @@ class AssetsPaginatorCubit extends Cubit<AssetsPaginatorState> {
   AssetsPaginatorCubit(
     this.path, {
     required this.trash,
+    this.kept,
     List<AssetEntity> initialAssets = const [],
     int? pageSize,
     this.shuffle = false,
     this.stack = false,
-  }) : pageSize = pageSize ?? 50,
+  }) : // Gets past the kept ones quickly.
+       pageSize =
+           pageSize ?? ((kept?.state.kept.length ?? 0) ~/ 10).clamp(50, 500),
        _source = initialAssets.isEmpty ? null : [...initialAssets],
        super(const AssetsPaginatorState()) {
     _setupPaginatorListener();
     _deletions = trash.deletions.listen(removeAssets);
+    _keptChanges = kept?.stream.listen((_) => _dropKept());
   }
 
   final AssetPathEntity path;
   final TrashCubit trash;
+
+  /// Leaves out what was kept before, if given.
+  final KeptCubit? kept;
   final _locations = sl<PhotoLocations>();
   final int pageSize;
   final bool shuffle;
@@ -49,15 +57,19 @@ class AssetsPaginatorCubit extends Cubit<AssetsPaginatorState> {
   );
 
   late final StreamSubscription<Set<String>> _deletions;
+  late final StreamSubscription<KeptState>? _keptChanges;
   bool _loading = false;
 
   /// The end of the last page, as its stack can go on in the next one.
   List<AssetEntity> _held = [];
   final Set<String> _deleted = {};
 
+  /// Assets that weren't shown as they were kept before.
+  final List<AssetEntity> _hidden = [];
+
   /// How many assets were swiped.
   int _index = 0;
-  bool get _nearEnd => _index >= state.assets.length - pageSize / 2;
+  bool get _nearEnd => _index >= state.assets.length - min(pageSize, 50) / 2;
 
   void _setupPaginatorListener() {
     paginator.statusStream.listen(
@@ -80,10 +92,15 @@ class AssetsPaginatorCubit extends Cubit<AssetsPaginatorState> {
         final known = {
           for (final asset in state.assets) asset.id,
           for (final asset in _held) asset.id,
+          for (final asset in _hidden) asset.id,
         };
         final page = await paginator.fetchNextPage();
         if (isClosed || paginator.status == PaginatorStatus.error) return;
-        final items = page.where((e) => !known.contains(e.id)).toList();
+        final items = <AssetEntity>[];
+        for (final asset in page) {
+          if (known.contains(asset.id)) continue;
+          (_isKept(asset) ? _hidden : items).add(asset);
+        }
         if (stack) {
           await _addStacked(items, isLast: paginator.hasReachedMax);
           if (isClosed) return;
@@ -94,6 +111,7 @@ class AssetsPaginatorCubit extends Cubit<AssetsPaginatorState> {
           ]);
         }
       }
+      if (paginator.hasReachedMax) emit(state.copyWith(isDone: true));
     } catch (e, st) {
       ErrorLogger.instance.capture(
         message: 'Failed to load next page of assets.',
@@ -109,12 +127,48 @@ class AssetsPaginatorCubit extends Cubit<AssetsPaginatorState> {
     }
   }
 
+  bool _isKept(AssetEntity asset) => kept?.state.contains(asset) ?? false;
+
+  /// Drops upcoming assets that were kept in another deck in the meantime.
+  void _dropKept() {
+    final upcoming = state.assets.skip(_index);
+    if (!upcoming.any(_isKept)) return;
+    _hidden.addAll(upcoming.where(_isKept));
+    emit(
+      state.copyWith(
+        assets: [
+          ...state.assets.take(_index),
+          ...upcoming.where((e) => !_isKept(e)),
+        ],
+      ),
+    );
+    if (_nearEnd) loadNextPage();
+  }
+
+  /// Everything in this deck that was kept, now or before.
+  List<AssetEntity> get keptAssets => [
+    ..._hidden,
+    ...state.assets,
+  ].where(_isKept).toList();
+
+  /// Empties the deck. Call [loadNextPage] to fill it again.
+  void clear() {
+    _hidden.clear();
+    _held = [];
+    _index = 0;
+    paginator.reset();
+    emit(state.copyWith(assets: [], stacks: {}, isDone: false));
+  }
+
   void _add(List<List<AssetEntity>> cards) {
     final assets = [...state.assets];
     final stacks = {...state.stacks};
     for (final card in cards) {
       final left = card.where(
-        (e) => !trash.state.contains(e.id) && !_deleted.contains(e.id),
+        (e) =>
+            !trash.state.contains(e.id) &&
+            !_deleted.contains(e.id) &&
+            !_isKept(e),
       );
       assets.addAll(left);
       if (left.length < 2) continue;
@@ -187,6 +241,7 @@ class AssetsPaginatorCubit extends Cubit<AssetsPaginatorState> {
     _deleted.addAll(ids);
     _source?.removeWhere((e) => ids.contains(e.id));
     _held.removeWhere((e) => ids.contains(e.id));
+    _hidden.removeWhere((e) => ids.contains(e.id));
     final assets = state.assets.where((e) => !ids.contains(e.id)).toList();
     // Only swiped assets can be deleted.
     _index = max(0, _index - (state.assets.length - assets.length));
@@ -231,6 +286,7 @@ class AssetsPaginatorCubit extends Cubit<AssetsPaginatorState> {
   @override
   Future<void> close() {
     _deletions.cancel();
+    _keptChanges?.cancel();
     paginator.dispose();
     return super.close();
   }

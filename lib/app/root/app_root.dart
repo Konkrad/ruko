@@ -4,6 +4,7 @@ import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:ruko/app/gallery/cubit/albums_cubit.dart';
 import 'package:ruko/app/gallery/cubit/asset_paths_cubit.dart';
+import 'package:ruko/app/gallery/cubit/kept_cubit.dart';
 import 'package:ruko/app/gallery/cubit/trash_cubit.dart';
 import 'package:ruko/core/limiters/throttler.dart';
 
@@ -18,6 +19,7 @@ class AppRootPage extends StatelessWidget {
       providers: [
         BlocProvider(create: (context) => AssetPathsCubit()),
         BlocProvider(create: (context) => TrashCubit()),
+        BlocProvider(create: (context) => KeptCubit()),
         BlocProvider(
           create: (context) => AlbumsCubit()..loadAlbums(),
           lazy: false,

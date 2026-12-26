@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hydrated_bloc/hydrated_bloc.dart';
+import 'package:ruko/app/gallery/cubit/kept_cubit.dart';
 import 'package:ruko/app/gallery/cubit/trash_cubit.dart';
 import 'package:ruko/app/gallery/ui/trim_video_page.dart';
 import 'package:ruko/app/gallery/ui/widgets/swiper/swiper.dart';
@@ -65,8 +66,11 @@ void main() {
     final trash = TrashCubit();
     final router = _Router();
     await tester.pumpWidget(
-      BlocProvider.value(
-        value: trash,
+      MultiBlocProvider(
+        providers: [
+          BlocProvider.value(value: trash),
+          BlocProvider(create: (_) => KeptCubit()),
+        ],
         child: Builder(
           builder: (context) => MaterialApp.router(
             theme: theme(context),

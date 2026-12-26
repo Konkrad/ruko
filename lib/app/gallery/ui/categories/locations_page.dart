@@ -5,6 +5,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:ruko/app/gallery/cubit/albums_cubit.dart';
 import 'package:ruko/app/gallery/cubit/places_cubit.dart';
+import 'package:ruko/app/gallery/cubit/kept_cubit.dart';
 import 'package:ruko/app/gallery/cubit/trash_cubit.dart';
 import 'package:ruko/app/gallery/ui/widgets/photos_card.dart';
 import 'package:ruko/core/enums/status.dart';
@@ -32,9 +33,11 @@ class LocationsPage extends StatelessWidget {
             return const SizedBox.shrink();
           }
           return BlocProvider(
-            create: (context) =>
-                PlacesCubit(album.path, trash: context.read<TrashCubit>())
-                  ..load(),
+            create: (context) => PlacesCubit(
+              album.path,
+              trash: context.read<TrashCubit>(),
+              kept: context.read<KeptCubit>(),
+            )..load(),
             child: const PlacesView(),
           );
         },
@@ -67,7 +70,7 @@ class PlacesView extends StatelessWidget {
                       ? _progress(state)
                       : state.status == TaskStatus.error
                       ? "couldn't load your places"
-                      : "no photos with a location",
+                      : "no photos left with a location",
                   textAlign: TextAlign.center,
                 ).bodySmall(fontSize: 10),
                 if (state.denied)

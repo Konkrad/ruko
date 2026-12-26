@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:ruko/app/gallery/cubit/albums_cubit.dart';
 import 'package:ruko/app/gallery/cubit/assets_paginator_cubit.dart';
+import 'package:ruko/app/gallery/cubit/kept_cubit.dart';
 import 'package:ruko/app/gallery/cubit/trash_cubit.dart';
 import 'package:ruko/app/gallery/ui/widgets/swiper/swiper.dart';
 import 'package:ruko/core/widgets/custom_appbar.dart';
@@ -28,6 +29,7 @@ class ShuffledAssetsPage extends StatelessWidget {
             create: (context) => AssetsPaginatorCubit(
               album.path,
               trash: context.read<TrashCubit>(),
+              kept: context.read<KeptCubit>(),
               shuffle: true,
               pageSize: album.assetCount.clamp(0, 25000),
             )..loadNextPage(),

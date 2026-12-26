@@ -7,10 +7,12 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:photo_manager/photo_manager.dart';
 import 'package:ruko/app/gallery/cubit/albums_cubit.dart';
 import 'package:ruko/app/gallery/cubit/assets_paginator_cubit.dart';
+import 'package:ruko/app/gallery/cubit/kept_cubit.dart';
 import 'package:ruko/app/gallery/cubit/trash_cubit.dart';
 import 'package:ruko/app/gallery/ui/widgets/photos_card.dart';
 import 'package:ruko/core/extensions/core_extensions.dart';
 import 'package:ruko/core/router/router.gr.dart';
+import 'package:ruko/core/theme/text_extension.dart';
 import 'package:ruko/core/widgets/custom_appbar.dart';
 
 @RoutePage()
@@ -55,7 +57,18 @@ class MonthsPageState extends State<MonthsPage> {
               buildWhen: (prev, next) =>
                   prev.assets.length != next.assets.length,
               builder: (context, state) {
-                final locations = getGroupedAssets(state.assets).entries;
+                // Grouping takes a while, so not after every swipe but when
+                // coming back.
+                final kept = context.read<KeptCubit>().state;
+                final trash = context.read<TrashCubit>().state;
+                final locations = getGroupedAssets([
+                  for (final asset in state.assets)
+                    if (!kept.contains(asset) && !trash.contains(asset.id))
+                      asset,
+                ]).entries;
+                if (locations.isEmpty && state.assets.isNotEmpty) {
+                  return Center(child: const Text("all done!").bodySmall());
+                }
                 return GridView.builder(
                   gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                     crossAxisCount: 2,
@@ -86,6 +99,7 @@ class MonthsPageState extends State<MonthsPage> {
                           ),
                         );
                         if (!context.mounted) return;
+                        setState(() {});
                         await context.read<AlbumsCubit>().loadAlbums();
                       },
                     ).p(all: 12);

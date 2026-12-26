@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:ruko/app/gallery/cubit/asset_paths_cubit.dart';
 import 'package:ruko/app/gallery/cubit/assets_paginator_cubit.dart';
+import 'package:ruko/app/gallery/cubit/kept_cubit.dart';
 import 'package:ruko/app/gallery/cubit/trash_cubit.dart';
 import 'package:ruko/app/gallery/ui/widgets/appbars/home_appbar.dart';
 import 'package:ruko/app/gallery/ui/widgets/limited_access_banner.dart';
@@ -35,6 +36,7 @@ class _HomePageState extends State<HomePage> {
             create: (context) => AssetsPaginatorCubit(
               defaultPath,
               trash: context.read<TrashCubit>(),
+              kept: context.read<KeptCubit>(),
               stack: true,
             )..loadNextPage(),
             child: BlocBuilder<AssetsPaginatorCubit, AssetsPaginatorState>(

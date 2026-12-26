@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:pixelarticons/pixel.dart';
 import 'package:ruko/app/gallery/cubit/albums_cubit.dart';
+import 'package:ruko/app/gallery/cubit/kept_cubit.dart';
 import 'package:ruko/core/router/router.gr.dart';
 import 'package:ruko/core/theme/modals/scrollable_sheet_page.dart';
 import 'package:ruko/core/theme/text_extension.dart';
@@ -14,6 +15,7 @@ class CategoriesBottomSheetPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final unsaved = context.watch<KeptCubit>().state.unsaved.length;
     final camera = context.watch<AlbumsCubit>().state.camera;
     return ScrollableSheetPage(
       child: SingleChildScrollView(
@@ -21,6 +23,15 @@ class CategoriesBottomSheetPage extends StatelessWidget {
           child: Column(
             spacing: 8,
             children: [
+              if (unsaved > 0)
+                ListTile(
+                  leading: Icon(Pixel.save),
+                  title: Text("save whatsapp ($unsaved)").bodySmall(),
+                  onTap: () {
+                    HapticFeedback.selectionClick();
+                    context.router.push(const SaveWhatsAppRoute());
+                  },
+                ),
               if (camera != null)
                 ListTile(
                   leading: Icon(Pixel.camera),

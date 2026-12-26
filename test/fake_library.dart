@@ -53,6 +53,9 @@ class FakeLibrary {
   /// Loading photos from the album fails.
   bool failLoad = false;
 
+  /// Loading any picture fails.
+  bool failPictures = false;
+
   /// How long listing or counting photos takes.
   Duration delay = Duration.zero;
 
@@ -174,6 +177,7 @@ class FakeLibrary {
         ids.forEach(createdAt.remove);
         return ids;
       case 'getThumb':
+        if (failPictures) throw PlatformException(code: 'failed');
         return pictures[args['id']] ?? pixel;
     }
     return null;

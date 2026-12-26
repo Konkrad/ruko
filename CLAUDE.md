@@ -87,6 +87,8 @@ Routes are defined in `lib/core/router/router.dart` and **generated** into `rout
 
 Always delete through `deleteAssets` in `lib/app/gallery/utils/system_trash.dart`: `PhotoManager.editor.deleteWithIds` is permanent on Android. Favorites are iOS only.
 
+`photo_manager` loads thumbnails with Glide. Where that fails, `FallbackImage` asks Android itself (`PhotoPreview.kt`), and otherwise shows what is wrong with the file.
+
 ### Video Trimming
 
 `lib/app/gallery/utils/video_trimmer.dart` talks to our own native code over the `video_trimmer` channel: `VideoTrimmer.kt` (Media3 Transformer) and `VideoTrimmer.swift` (`AVAssetExportSession`). Both save a new video with the date and location of the original, which `photo_manager.saveVideo` can't do. The original then goes into Ruko's trash bin, so a bad trim can be undone.

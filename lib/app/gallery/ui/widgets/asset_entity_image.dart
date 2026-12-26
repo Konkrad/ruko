@@ -13,6 +13,9 @@ import 'package:ruko/app/gallery/cubit/assets_paginator_cubit.dart';
 import 'package:ruko/app/gallery/ui/widgets/folder_tag.dart';
 import 'package:ruko/app/gallery/ui/widgets/gps_tag.dart';
 import 'package:ruko/app/gallery/ui/widgets/swiper/custom_controller.dart';
+import 'package:ruko/app/gallery/utils/photo_preview.dart';
+import 'package:ruko/core/error_logger/error_log.dart';
+import 'package:ruko/core/error_logger/error_logger.dart';
 import 'package:ruko/core/extensions/core_extensions.dart';
 import 'package:ruko/core/router/router.gr.dart';
 import 'package:ruko/core/theme/text_extension.dart';
@@ -103,10 +106,11 @@ class _ImageItemWidgetState extends State<ImageItemWidget> {
                   isOriginal: false,
                   thumbnailSize: widget.option.size,
                   thumbnailFormat: widget.option.format,
-                  errorBuilder: (_, __, ___) {
+                  errorBuilder: (_, error, __) {
                     return FallbackImage(
                       key: ValueKey(widget.index),
-                      thumbnailData: widget.entity.thumbnailData,
+                      entity: widget.entity,
+                      error: error,
                     );
                   },
                   fit: BoxFit.cover,
@@ -355,57 +359,86 @@ class _ImageItemWidgetState extends State<ImageItemWidget> {
   }
 }
 
+/// Stands in for a photo that couldn't be loaded the usual way. Tries another
+/// one, and tells what is wrong if that fails as well.
 class FallbackImage extends StatefulWidget {
-  const FallbackImage({
-    super.key,
-    required this.thumbnailData,
-  });
+  const FallbackImage({super.key, required this.entity, this.error});
 
-  final Future<Uint8List?> thumbnailData;
+  final AssetEntity entity;
+
+  /// Why it couldn't be loaded the usual way.
+  final Object? error;
 
   @override
   State<FallbackImage> createState() => _FallbackImageState();
 }
 
 class _FallbackImageState extends State<FallbackImage> {
-  Uint8List? data;
-  bool loading = true;
+  Uint8List? _data;
+  Object? _error;
+
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) async {
-      setState(() {
-        loading = true;
-      });
-      final loadedData = await widget.thumbnailData;
+    _load();
+  }
 
-      if (!mounted) return;
-      setState(() {
-        data = loadedData;
-        loading = false;
-      });
-    });
+  Future<void> _load() async {
+    try {
+      final data = await loadPreview(widget.entity);
+      if (mounted) setState(() => _data = data);
+    } catch (e, st) {
+      ErrorLogger.instance.capture(
+        message: 'Failed to show a photo.',
+        source: ErrorSource.manual,
+        severity: ErrorSeverity.warning,
+        error: e,
+        stackTrace: st,
+        context: 'FallbackImage',
+        metadata: {
+          'assetId': widget.entity.id,
+          'first error': '${widget.error}',
+        },
+      );
+      if (mounted) setState(() => _error = e);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    if (loading) {
-      return Center(
-        child: CircularProgressIndicator(),
-      );
-    }
-    if (data != null) {
+    if (_data case final data?) {
       return Image.memory(
-        data!,
+        data,
         fit: BoxFit.cover,
+        errorBuilder: (_, error, _) => _buildError(error),
       );
     }
+    if (_error case final error?) return _buildError(error);
+    return const Center(child: CircularProgressIndicator());
+  }
+
+  Widget _buildError(Object error) {
+    final known = error is PreviewException ? error : null;
     return Center(
-      child: Icon(
-        Pixel.image,
-        size: 48,
-        color: Colors.white,
-      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        spacing: 12,
+        children: [
+          const Icon(Pixel.image, size: 48, color: Colors.white),
+          const Text("can't open this one").bodySmall(),
+          if (known != null) Text(known.summary).bodySmall(fontSize: 10),
+          if (known?.name case final name?) Text(name).bodySmall(fontSize: 8),
+          Text(
+            [
+              if (known?.size case final size?) '$size bytes',
+              known?.reason ?? '$error',
+            ].join('\n'),
+            maxLines: 5,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
+          ).bodySmall(fontSize: 8, opacity: 0.5),
+        ],
+      ).p(all: 24),
     );
   }
 }

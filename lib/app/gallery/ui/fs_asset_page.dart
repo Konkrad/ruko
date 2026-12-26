@@ -50,7 +50,7 @@ class FSPageState extends State<FSAssetPage> {
         widget.entity,
         fit: BoxFit.contain,
         errorBuilder: (context, error, stackTrace) =>
-            FallbackImage(thumbnailData: widget.entity.thumbnailData),
+            FallbackImage(entity: widget.entity, error: error),
         frameBuilder: (context, child, frame, wasSynchronouslyLoaded) {
           if (frame == null) {
             return const SizedBox.shrink();

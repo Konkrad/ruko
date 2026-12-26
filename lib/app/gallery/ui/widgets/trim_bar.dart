@@ -18,6 +18,7 @@ class TrimBar extends StatefulWidget {
     required this.onStartChanged,
     required this.onEndChanged,
     required this.onChangeEnd,
+    required this.onTap,
   });
 
   final Duration duration;
@@ -28,6 +29,7 @@ class TrimBar extends StatefulWidget {
   final void Function(Duration) onStartChanged;
   final void Function(Duration) onEndChanged;
   final VoidCallback onChangeEnd;
+  final void Function(Duration) onTap;
 
   @override
   State<TrimBar> createState() => _TrimBarState();
@@ -57,6 +59,10 @@ class _TrimBarState extends State<TrimBar> {
 
         return GestureDetector(
           behavior: HitTestBehavior.opaque,
+          onTapUp: (details) {
+            final x = details.localPosition.dx - _handle;
+            widget.onTap(widget.duration * (x / width).clamp(0.0, 1.0));
+          },
           onHorizontalDragDown: (details) {
             final x = details.localPosition.dx - _handle;
             _draggingStart = x < (startX + endX) / 2;

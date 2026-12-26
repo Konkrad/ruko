@@ -14,6 +14,7 @@ import 'package:ruko/core/error_logger/error_logger.dart';
 import 'package:ruko/core/extensions/core_extensions.dart';
 import 'package:ruko/core/theme/button.dart';
 import 'package:ruko/core/theme/text_extension.dart';
+import 'package:ruko/core/widgets/common/video_seeker.dart';
 import 'package:ruko/core/widgets/custom_appbar.dart';
 import 'package:video_player/video_player.dart';
 
@@ -42,8 +43,7 @@ class _TrimVideoPageState extends State<TrimVideoPage> {
   /// Where to play from after moving a handle, and when reaching the end.
   Duration _playFrom = Duration.zero;
   bool _saving = false;
-  bool _seeking = false;
-  Duration? _nextSeek;
+  late VideoSeeker _seeker;
 
   Duration get _duration => _controller!.value.duration;
 
@@ -82,7 +82,8 @@ class _TrimVideoPageState extends State<TrimVideoPage> {
       controller.addListener(_onTick);
       setState(() {
         _controller = controller;
-        _end = controller!.value.duration;
+        _seeker = VideoSeeker(controller!);
+        _end = controller.value.duration;
       });
       await controller.play();
     } catch (e, st) {
@@ -102,7 +103,7 @@ class _TrimVideoPageState extends State<TrimVideoPage> {
   }
 
   void _onTick() {
-    if (!mounted || _seeking) return;
+    if (!mounted || _seeker.isSeeking) return;
     final value = _controller!.value;
     // Loop the part that is looked at.
     if ((value.isPlaying && value.position >= _end) || value.isCompleted) {
@@ -111,21 +112,8 @@ class _TrimVideoPageState extends State<TrimVideoPage> {
     setState(() {});
   }
 
-  /// Seeks one at a time, skipping to the latest position while dragging.
-  Future<void> _seek(Duration position) async {
-    _nextSeek = position;
-    if (_seeking) return;
-    _seeking = true;
-    while (mounted && _nextSeek != null) {
-      final target = _nextSeek!;
-      _nextSeek = null;
-      await _controller!.seekTo(target);
-    }
-    _seeking = false;
-  }
-
   Future<void> _playSelection() async {
-    await _seek(_playFrom);
+    await _seeker.seek(_playFrom);
     if (mounted && !_saving) await _controller!.play();
   }
 
@@ -134,7 +122,7 @@ class _TrimVideoPageState extends State<TrimVideoPage> {
     setState(() => _start = _clamp(value, Duration.zero, max));
     _playFrom = _start;
     _controller!.pause();
-    _seek(_start);
+    _seeker.seek(_start);
   }
 
   void _setEnd(Duration value) {
@@ -143,7 +131,13 @@ class _TrimVideoPageState extends State<TrimVideoPage> {
     _playFrom = _clamp(_end - _endPreview, _start, _end);
     _controller!.pause();
     // Shows the last frame that is kept, and doesn't run into the end.
-    _seek(_end - const Duration(milliseconds: 100));
+    _seeker.seek(_end - const Duration(milliseconds: 100));
+  }
+
+  void _jumpTo(Duration value) {
+    HapticFeedback.selectionClick();
+    _playFrom = _start;
+    _seeker.seek(_clamp(value, _start, _end));
   }
 
   void _togglePlaying() {
@@ -237,6 +231,7 @@ class _TrimVideoPageState extends State<TrimVideoPage> {
                   onStartChanged: _setStart,
                   onEndChanged: _setEnd,
                   onChangeEnd: _playSelection,
+                  onTap: _jumpTo,
                 ),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,

@@ -96,6 +96,8 @@ class FSPageState extends State<FSAssetPage> {
         ),
         minScale: 1,
         maxScale: 3,
+        // Skips in a video.
+        withDoubleTapZoom: widget.entity.type != AssetType.video,
         heroAnimationTag: widget.entity.id,
       ),
     );

@@ -76,7 +76,7 @@ class Towns {
       if ((town.latitude - latitude).abs() * _kmPerDegree > distance) {
         return false;
       }
-      final km = _distance(latitude, longitude, town.latitude, town.longitude);
+      final km = distanceKm(latitude, longitude, town.latitude, town.longitude);
       if (km < distance) {
         distance = km;
         closest = town;
@@ -88,17 +88,17 @@ class Towns {
     for (var i = low - 1; check(i); i--) {}
     return (closest, distance);
   }
+}
 
-  static const _earthRadius = 6371.0;
-  static const _kmPerDegree = _earthRadius * pi / 180;
+const _earthRadius = 6371.0;
+const _kmPerDegree = _earthRadius * pi / 180;
 
-  static double _distance(double lat1, double lng1, double lat2, double lng2) {
-    const radians = pi / 180;
-    final a =
-        pow(sin((lat2 - lat1) * radians / 2), 2) +
-        cos(lat1 * radians) *
-            cos(lat2 * radians) *
-            pow(sin((lng2 - lng1) * radians / 2), 2);
-    return 2 * _earthRadius * asin(sqrt(min(1, a)));
-  }
+double distanceKm(double lat1, double lng1, double lat2, double lng2) {
+  const radians = pi / 180;
+  final a =
+      pow(sin((lat2 - lat1) * radians / 2), 2) +
+      cos(lat1 * radians) *
+          cos(lat2 * radians) *
+          pow(sin((lng2 - lng1) * radians / 2), 2);
+  return 2 * _earthRadius * asin(sqrt(min(1, a)));
 }

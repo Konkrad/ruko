@@ -51,6 +51,17 @@ class PhotoLocations {
     }
   }
 
+  /// Doesn't ask the user for access either, and is null if it's unknown.
+  Future<(double, double)?> tryOf(AssetEntity asset) async {
+    try {
+      await _ready;
+      if (!allowed.value) return null;
+      return await of(asset).timeout(const Duration(seconds: 3));
+    } catch (_) {
+      return null;
+    }
+  }
+
   void loadCache() {
     final stored = HydratedBloc.storage.read(_key) as Map?;
     stored?.forEach((id, value) {

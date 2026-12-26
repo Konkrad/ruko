@@ -1,8 +1,5 @@
-import 'dart:ui' as ui;
-
 import 'package:auto_route/auto_route.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hydrated_bloc/hydrated_bloc.dart';
@@ -18,52 +15,24 @@ import 'package:ruko/core/theme/theme_data.dart';
 
 import 'fake_library.dart';
 
-/// A bright ball in front of a wall, seen from slightly different spots. The
-/// fine stripes only disappear if all pixels are looked at.
-Future<Uint8List> picture(Offset ball, {double moved = 0}) async {
-  final recorder = ui.PictureRecorder();
-  final canvas = Canvas(recorder)
-    ..scale(4)
-    ..drawColor(const Color(0xFF203040), BlendMode.src)
-    ..translate(moved, moved / 2)
-    ..drawRect(
-      const Rect.fromLTWH(-10, 48, 84, 30),
-      Paint()..color = const Color(0xFF806040),
-    )
-    ..drawCircle(ball, 14, Paint()..color = const Color(0xFFFFFFFF));
-  for (var x = -10.0; x < 74; x += 0.7) {
-    canvas.drawRect(
-      Rect.fromLTWH(x, -10, 0.35, 84),
-      Paint()..color = const Color(0xB0000000),
-    );
-  }
-  final image = await recorder.endRecording().toImage(256, 256);
-  final data = await image.toByteData(format: ui.ImageByteFormat.png);
-  return data!.buffer.asUint8List();
-}
-
-/// Photos 1 to 3 are similar, 0 and 4 aren't, and 5 looks the same as 4 but
-/// was taken much later.
-Future<FakeLibrary> library() async {
-  final library = FakeLibrary(6);
-  library.createdAt.addAll({
+/// Photos 1 to 3 belong together, though 2 has no location. 0 and 4 were taken
+/// somewhere else, and 5 at the same spot as 4 but much later.
+FakeLibrary library() => FakeLibrary(6)
+  ..createdAt.addAll({
     '0': 1000,
     '1': 1010,
-    '2': 1012,
-    '3': 1015,
-    '4': 1030,
+    '2': 1060,
+    '3': 1110,
+    '4': 1130,
     '5': 9000,
+  })
+  ..locations.addAll({
+    '0': (52.5, 13.4),
+    '1': (52.51, 13.4),
+    '3': (52.5105, 13.4),
+    '4': (52.52, 13.4),
+    '5': (52.52, 13.4),
   });
-  library.pictures.addAll({
-    '0': await picture(const Offset(12, 40)),
-    '1': await picture(const Offset(32, 20)),
-    '2': await picture(const Offset(32, 20), moved: 3),
-    '3': await picture(const Offset(33, 21), moved: -2),
-    '4': await picture(const Offset(54, 50)),
-    '5': await picture(const Offset(54, 50)),
-  });
-  return library;
-}
 
 class _Router extends RootStackRouter {
   @override
@@ -92,9 +61,11 @@ void main() {
     for (final card in cards) [for (final asset in card) asset.id],
   ];
 
-  testWidgets('stacks similar photos, also across pages', (tester) async {
+  testWidgets('stacks photos by time and place, also across pages', (
+    tester,
+  ) async {
     await tester.runAsync(() async {
-      final photos = await library();
+      final photos = library();
       for (final pageSize in [1, 2, 3, 6, 50]) {
         final cubit = AssetsPaginatorCubit(
           photos.path,
@@ -123,11 +94,28 @@ void main() {
     });
   });
 
+  testWidgets('goes by the time alone without locations', (tester) async {
+    await tester.runAsync(() async {
+      final photos = library()..locations.clear();
+      final cubit = AssetsPaginatorCubit(
+        photos.path,
+        trash: TrashCubit(),
+        stack: true,
+      );
+      await cubit.loadNextPage();
+      expect(ids(cubit.state.cards), [
+        ['0', '1', '2', '3', '4'],
+        ['5'],
+      ]);
+      await cubit.close();
+    });
+  });
+
   testWidgets('keeps loading when swiping faster than it compares', (
     tester,
   ) async {
     await tester.runAsync(() async {
-      final photos = await library();
+      final photos = library();
       final cubit = AssetsPaginatorCubit(
         photos.path,
         trash: TrashCubit(),
@@ -147,7 +135,7 @@ void main() {
       ..physicalSize = const Size(1170, 2532)
       ..devicePixelRatio = 3;
     addTearDown(tester.view.reset);
-    final photos = (await tester.runAsync(library))!;
+    final photos = library();
     final trash = TrashCubit();
     final router = _Router();
     await tester.pumpWidget(

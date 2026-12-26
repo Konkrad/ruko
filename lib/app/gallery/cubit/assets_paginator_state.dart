@@ -5,7 +5,7 @@ class AssetsPaginatorState with _$AssetsPaginatorState {
   const factory AssetsPaginatorState({
     @Default([]) List<AssetEntity> assets,
 
-    /// Asset id -> stack, for photos that look like the ones next to them.
+    /// Asset id -> stack, for photos taken together with the ones next to them.
     @Default({}) Map<String, String> stacks,
     @Default(PaginatorStatus.initial) PaginatorStatus status,
     int? currentPage,

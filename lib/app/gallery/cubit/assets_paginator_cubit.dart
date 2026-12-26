@@ -6,7 +6,9 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:photo_manager/photo_manager.dart';
 import 'package:ruko/app/gallery/cubit/trash_cubit.dart';
 import 'package:ruko/app/gallery/utils/get_deletable_assets.dart';
+import 'package:ruko/app/gallery/utils/photo_locations.dart';
 import 'package:ruko/app/gallery/utils/similarity.dart';
+import 'package:ruko/core/di/service_locator.dart';
 import 'package:ruko/core/error_logger/error_log.dart';
 import 'package:ruko/core/error_logger/error_logger.dart';
 import 'package:ruko/core/paginator/paginator.dart';
@@ -31,10 +33,11 @@ class AssetsPaginatorCubit extends Cubit<AssetsPaginatorState> {
 
   final AssetPathEntity path;
   final TrashCubit trash;
+  final _locations = sl<PhotoLocations>();
   final int pageSize;
   final bool shuffle;
 
-  /// Whether to put similar photos on top of each other.
+  /// Whether to put photos of the same moment and place on top of each other.
   final bool stack;
 
   /// The assets to page through, instead of all in [path].
@@ -128,7 +131,7 @@ class AssetsPaginatorCubit extends Cubit<AssetsPaginatorState> {
     );
   }
 
-  /// Compares neighbours, and shows what's ready in the meantime.
+  /// Stacks neighbours, and shows what's ready in the meantime.
   Future<void> _addStacked(
     List<AssetEntity> page, {
     required bool isLast,
@@ -137,25 +140,27 @@ class AssetsPaginatorCubit extends Cubit<AssetsPaginatorState> {
     _held = [];
     if (items.isEmpty) return;
 
-    final fingerprints = <int, Future<Fingerprint?>>{};
-    Future<Fingerprint?> fingerprint(int index) =>
-        fingerprints[index] ??= Fingerprint.of(items[index]);
+    final locations = <int, Future<(double, double)?>>{};
+    Future<(double, double)?> location(int index) =>
+        locations[index] ??= _locations.tryOf(items[index]);
 
     final ready = <List<AssetEntity>>[];
     var card = [items.first];
+    // Of the current card, as far as known.
+    (double, double)? place;
     final sinceAdded = Stopwatch()..start();
     for (var i = 1; i < items.length; i++) {
       var similar = false;
       if (takenTogether(items[i - 1], items[i])) {
-        // Start on the next ones already, loading them takes the longest.
+        // Start on the next ones already, reading them takes the longest.
         for (var j = i + 1; j < min(i + 6, items.length); j++) {
-          if (takenTogether(items[j - 1], items[j])) fingerprint(j);
+          if (takenTogether(items[j - 1], items[j])) location(j);
         }
-        final previous = await fingerprint(i - 1);
-        final current = await fingerprint(i);
+        // Compared to the first one, so that a stack can't wander off.
+        place ??= await location(i - 1);
+        final current = await location(i);
         if (isClosed) return;
-        similar =
-            previous != null && current != null && previous.isSimilar(current);
+        similar = samePlace(place, current);
       }
       if (similar) {
         card.add(items[i]);
@@ -163,6 +168,7 @@ class AssetsPaginatorCubit extends Cubit<AssetsPaginatorState> {
       }
       ready.add(card);
       card = [items[i]];
+      place = null;
       if (sinceAdded.elapsedMilliseconds > 300) {
         _add(ready);
         ready.clear();

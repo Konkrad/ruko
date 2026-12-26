@@ -92,7 +92,7 @@ Always delete through `deleteAssets` in `lib/app/gallery/utils/system_trash.dart
 
 ### Similar Photos
 
-With `stack: true`, `AssetsPaginatorCubit` compares neighbours taken within a minute (`lib/app/gallery/utils/similarity.dart`, on the device) and groups them in `state.stacks`. A card of `AssetSwiper` therefore holds one or more assets, and swiping applies to all of them. Shuffled decks don't stack, as they load the whole library at once.
+With `stack: true`, `AssetsPaginatorCubit` groups neighbours in `state.stacks` that were taken within a minute and 100 m of each other (`lib/app/gallery/utils/similarity.dart`). What they look like doesn't matter. Without a location, or access to it, only the time counts. A card of `AssetSwiper` therefore holds one or more assets, and swiping applies to all of them. Shuffled decks don't stack, as they load the whole library at once.
 
 ### Cleanup Modes
 

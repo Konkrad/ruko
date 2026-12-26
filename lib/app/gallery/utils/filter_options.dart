@@ -36,7 +36,7 @@ class FilterOptions {
   /// phone or after restoring a backup, so sort by the same date we show.
   static PMFilter _byTaken({
     required bool isAsc,
-    String where = '',
+    required String where,
   }) => CustomFilter.sql(
     where: where,
     orderBy: [
@@ -60,6 +60,7 @@ class FilterOptions {
           isAsc: false,
           where: [
             _photosAndVideos,
+            _notEmpty,
             "relative_path LIKE '%whatsapp%'",
             "relative_path ${sent ? '' : 'NOT '}LIKE '%/sent/%'",
             ...hidden.map(_isNotIn),
@@ -70,13 +71,15 @@ class FilterOptions {
   static const _photosAndVideos = 'media_type IN (1, 3)';
   static const _videos = 'media_type = 3';
 
-  static String _notIn(Set<String> hidden, {bool videosOnly = false}) =>
-      hidden.isEmpty
-      ? ''
-      : [
-          videosOnly ? _videos : _photosAndVideos,
-          ...hidden.map(_isNotIn),
-        ].join(' AND ');
+  /// Files without anything in them, like after a copy that was interrupted.
+  /// There is nothing to see or to decide on.
+  static const _notEmpty = '(_size IS NULL OR _size > 0)';
+
+  static String _notIn(Set<String> hidden, {bool videosOnly = false}) => [
+    videosOnly ? _videos : _photosAndVideos,
+    _notEmpty,
+    ...hidden.map(_isNotIn),
+  ].join(' AND ');
 
   // Unlike LIKE, this has no trouble with a % or _ in the name.
   static String _isNotIn(String folder) =>
@@ -96,7 +99,7 @@ class FilterOptions {
       // Rather have a strange order than no photos, should a phone refuse it.
       await PhotoManager.getAssetPathList(
         onlyAll: true,
-        filterOption: _byTaken(isAsc: false),
+        filterOption: _byTaken(isAsc: false, where: _notIn(const {})),
       );
       return _sortsByTaken = true;
     } on PlatformException {

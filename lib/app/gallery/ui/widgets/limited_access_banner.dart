@@ -50,7 +50,10 @@ class _LimitedAccessBannerState extends State<LimitedAccessBanner> {
 
   @override
   Widget build(BuildContext context) {
-    if (!_limited) return const SizedBox.shrink();
+    if (!_limited) {
+      // The page leaves the space of the navigation bar to its bottom widget.
+      return SizedBox(height: MediaQuery.paddingOf(context).bottom);
+    }
     return SafeArea(
       top: false,
       child: Column(

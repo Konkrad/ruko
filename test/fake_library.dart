@@ -41,6 +41,9 @@ class FakeLibrary {
   /// Name -> photos, besides the one with all of them.
   final Map<String, List<String>> albums = {};
 
+  /// Photos without anything in the file.
+  final Set<String> empty = {};
+
   /// Photos that are still listed, but gone from the device.
   final Set<String> missing = {};
   final List<List<String>> deleteRequests = [];
@@ -90,6 +93,7 @@ class FakeLibrary {
     ).allMatches(where).map((e) => e[1]!.replaceAll("''", "'"));
     final sent = !where.contains('NOT LIKE');
     return (albums[args['id']] ?? createdAt.keys).where((id) {
+      if (where.contains('_size > 0') && empty.contains(id)) return false;
       final folder = folders[id] ?? '';
       if (hidden.any(folder.startsWith)) return false;
       if (!where.contains('whatsapp')) return true;

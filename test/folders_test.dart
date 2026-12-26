@@ -2,7 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hydrated_bloc/hydrated_bloc.dart';
 import 'package:pixelarticons/pixel.dart';
+import 'package:ruko/app/gallery/cubit/asset_paths_cubit.dart';
+import 'package:ruko/app/gallery/cubit/assets_paginator_cubit.dart';
 import 'package:ruko/app/gallery/cubit/hidden_folders_cubit.dart';
+import 'package:ruko/app/gallery/cubit/trash_cubit.dart';
 import 'package:ruko/app/gallery/ui/widgets/swiper/swiper.dart';
 import 'package:ruko/app/gallery/utils/filter_options.dart';
 import 'package:ruko/app/gallery/utils/folders.dart';
@@ -44,6 +47,26 @@ void main() {
       (2, '2020', 3),
     ]);
     expect(folders.last.path, 'Pictures/Archive/2020/');
+  });
+
+  test('leaves out empty files', () async {
+    final library = FakeLibrary(4)..empty.addAll(['1', '3']);
+    final paths = AssetPathsCubit();
+    await paths.loadPaths();
+    final deck = AssetsPaginatorCubit(
+      paths.state.defaultPath!,
+      trash: TrashCubit(),
+    );
+    await deck.loadNextPage();
+    expect(deck.state.assets.map((e) => e.id), hasLength(2));
+    expect(
+      library.empty.intersection({
+        for (final asset in deck.state.assets) asset.id,
+      }),
+      isEmpty,
+    );
+    await deck.close();
+    await paths.close();
   });
 
   testWidgets('hides a folder everywhere, with everything in it', (

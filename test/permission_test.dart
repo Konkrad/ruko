@@ -4,6 +4,7 @@ import 'package:hydrated_bloc/hydrated_bloc.dart';
 import 'package:ruko/app/gallery/ui/home_page.dart';
 import 'package:ruko/app/gallery/ui/widgets/swiper/swiper.dart';
 import 'package:ruko/core/router/router.dart';
+import 'package:ruko/core/theme/button.dart';
 import 'package:ruko/core/theme/theme_data.dart';
 
 import 'fake_library.dart';
@@ -22,6 +23,8 @@ void main() {
     tester.view
       ..physicalSize = const Size(1170, 2532)
       ..devicePixelRatio = 3;
+    // Buttons at the bottom of the screen, as on Android.
+    tester.view.padding = const FakeViewPadding(bottom: 144);
     addTearDown(tester.view.reset);
     final library = FakeLibrary(10)
       ..hasAccess = false
@@ -64,5 +67,9 @@ void main() {
     await settle(tester);
     expect(cards(), 30);
     expect(find.text('allow all photos'), findsNothing);
+    expect(
+      tester.getBottomLeft(find.widgetWithText(StyledButton, 'keep')).dy,
+      lessThanOrEqualTo((2532 - 144) / 3),
+    );
   });
 }

@@ -12,6 +12,7 @@ import 'package:ruko/app/gallery/cubit/assets_paginator_cubit.dart';
 import 'package:ruko/app/gallery/cubit/kept_cubit.dart';
 import 'package:ruko/app/gallery/cubit/trash_cubit.dart';
 import 'package:ruko/app/gallery/ui/widgets/asset_entity_image.dart';
+import 'package:ruko/app/gallery/ui/widgets/deck_progress.dart';
 import 'package:ruko/app/gallery/ui/widgets/swiper/custom_controller.dart';
 import 'package:ruko/app/gallery/ui/widgets/trash_badge.dart';
 import 'package:ruko/core/extensions/core_extensions.dart';
@@ -159,6 +160,7 @@ class _AssetSwiperState extends State<AssetSwiper> {
             Column(
               spacing: 24,
               children: [
+                const DeckProgress(),
                 Flexible(
                   child: Stack(
                     fit: StackFit.expand,

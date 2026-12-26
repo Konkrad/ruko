@@ -10,32 +10,31 @@ part 'asset_paths_state.dart';
 
 class AssetPathsCubit extends Cubit<AssetPathsState> {
   AssetPathsCubit({
-    FilterOptionGroup? filterOptionGroup,
     this.onlyAll = false,
-  }) : _filterOptionGroup = filterOptionGroup ?? FilterOptions.createdAtDesc,
-       super(const AssetPathsState());
+  }) : super(const AssetPathsState());
 
   final bool onlyAll;
-  final FilterOptionGroup _filterOptionGroup;
 
   Future<void> loadPaths() async {
     emit(state.copyWith(status: TaskStatus.running));
 
+    final newestFirst = await FilterOptions.newestFirst();
+
     final paths = await PhotoManager.getAssetPathList(
       onlyAll: onlyAll,
-      filterOption: _filterOptionGroup,
+      filterOption: newestFirst,
       type: RequestType.common,
     );
 
     final defaultReversedPath = await PhotoManager.getAssetPathList(
       onlyAll: true,
-      filterOption: FilterOptions.createdAtAsc,
+      filterOption: await FilterOptions.oldestFirst(),
       type: RequestType.common,
     );
 
     final videosOnlyPath = await PhotoManager.getAssetPathList(
       onlyAll: true,
-      filterOption: _filterOptionGroup,
+      filterOption: newestFirst,
       type: RequestType.video,
     );
 

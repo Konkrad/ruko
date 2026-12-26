@@ -60,7 +60,7 @@ class AlbumsCubit extends Cubit<AlbumsState> {
       final paths = await PhotoManager.getAssetPathList(
         onlyAll: false,
         type: RequestType.common,
-        filterOption: FilterOptions.createdAtDesc,
+        filterOption: await FilterOptions.newestFirst(),
       );
 
       List<Album> albums = [];

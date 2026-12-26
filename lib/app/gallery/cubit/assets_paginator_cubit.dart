@@ -50,6 +50,7 @@ class AssetsPaginatorCubit extends Cubit<AssetsPaginatorState> {
 
   /// The assets to page through, instead of all in [path].
   final List<AssetEntity>? _source;
+  List<AssetEntity>? get source => _source;
   late final paginator = AssetPaginator(
     path: path,
     pageSize: pageSize,

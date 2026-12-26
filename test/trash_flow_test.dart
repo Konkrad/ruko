@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hydrated_bloc/hydrated_bloc.dart';
 import 'package:pixelarticons/pixel.dart';
+import 'package:ruko/app/gallery/cubit/counts_cubit.dart';
 import 'package:ruko/app/gallery/cubit/kept_cubit.dart';
 import 'package:ruko/app/gallery/cubit/trash_cubit.dart';
 import 'package:ruko/app/gallery/ui/generic_swiper_page.dart';
@@ -32,6 +33,7 @@ Future<TrashCubit> pump(WidgetTester tester, Widget page) async {
       providers: [
         BlocProvider.value(value: trash),
         BlocProvider(create: (_) => KeptCubit()),
+        BlocProvider(create: (_) => CountsCubit(trash: trash)),
       ],
       child: Builder(
         builder: (context) => MaterialApp(theme: theme(context), home: page),

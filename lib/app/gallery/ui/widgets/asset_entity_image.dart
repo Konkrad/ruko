@@ -10,6 +10,7 @@ import 'package:photo_manager/photo_manager.dart';
 import 'package:photo_manager_image_provider/photo_manager_image_provider.dart';
 import 'package:pixelarticons/pixel.dart';
 import 'package:ruko/app/gallery/cubit/assets_paginator_cubit.dart';
+import 'package:ruko/app/gallery/ui/widgets/folder_tag.dart';
 import 'package:ruko/app/gallery/ui/widgets/gps_tag.dart';
 import 'package:ruko/app/gallery/ui/widgets/swiper/custom_controller.dart';
 import 'package:ruko/core/extensions/core_extensions.dart';
@@ -286,9 +287,9 @@ class _ImageItemWidgetState extends State<ImageItemWidget> {
               ),
               Align(
                 alignment: Alignment.topLeft,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
+                child: Wrap(
                   spacing: 8,
+                  runSpacing: 8,
                   children: [
                     IgnorePointer(
                       child: Container(
@@ -301,6 +302,7 @@ class _ImageItemWidgetState extends State<ImageItemWidget> {
                     ),
                     // The photos of a stack can differ.
                     if (widget.similar == 1) GpsTag(widget.entity),
+                    FolderTag(widget.entity),
                   ],
                 ).p(all: 8),
               ),

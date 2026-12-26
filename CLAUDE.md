@@ -52,6 +52,7 @@ Core/Infra       → lib/core/               (DI, routing, theme, utilities)
 | `AssetPathsCubit` | Root | Album path entities from photo library |
 | `AssetsPaginatorCubit` | Per swiper page | Thread-safe paginated photo stream (uses `Mutex`) |
 | `TrashCubit` | Root, persisted | Ruko's own trash bin: swiped away assets, untouched on the device until the bin is emptied |
+| `CountsCubit` | Root | What is in each album, to show how much is left |
 | `KeptCubit` | Root, persisted | What was swiped right, so decks skip it. Also which kept WhatsApp media still has to be copied to the camera folder |
 
 All states are immutable via `freezed`. `hydrated_bloc` persists `TrashCubit` and `KeptCubit` across restarts.
@@ -80,7 +81,7 @@ Routes are defined in `lib/core/router/router.dart` and **generated** into `rout
 
 ### Photo Library Integration
 
-`photo_manager` (v3.6.4) accesses the iOS photo library. `FilterOptions` in `lib/app/gallery/utils/filter_options.dart` defines preset `PMFilter` configurations. Deletion uses a native method channel (`photo_utils`) to check iOS deletability before allowing swipe-to-delete.
+`photo_manager` (v3.6.4) accesses the iOS photo library. `FilterOptions` in `lib/app/gallery/utils/filter_options.dart` defines preset `PMFilter` configurations. Use `newestFirst()`/`oldestFirst()`: the plugin's `createDate` order is by when a file was added to the phone on Android, not when it was taken. Deletion uses a native method channel (`photo_utils`) to check iOS deletability before allowing swipe-to-delete.
 
 Always delete through `deleteAssets` in `lib/app/gallery/utils/system_trash.dart`: `PhotoManager.editor.deleteWithIds` is permanent on Android. Favorites are iOS only.
 

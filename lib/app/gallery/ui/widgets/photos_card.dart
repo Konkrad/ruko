@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:photo_manager/photo_manager.dart';
 import 'package:photo_manager_image_provider/photo_manager_image_provider.dart';
 import 'package:pixelarticons/pixel.dart';
+import 'package:ruko/app/gallery/cubit/counts_cubit.dart';
 import 'package:ruko/core/extensions/core_extensions.dart';
 import 'package:ruko/core/theme/text_extension.dart';
 
@@ -22,7 +23,9 @@ class PhotosCard extends StatelessWidget {
 
   /// Null if there is no preview.
   final AssetEntity? asset;
-  final int length;
+
+  /// How many are left to go through, null if not known yet.
+  final int? length;
   final void Function()? onTap;
 
   @override
@@ -115,7 +118,7 @@ class PhotosCard extends StatelessWidget {
           Align(
             alignment: Alignment.topRight,
             child: Text(
-              "($length)",
+              length?.asLeft ?? "...",
               style: TextStyle(
                 color: Colors.white,
                 fontSize: 16,

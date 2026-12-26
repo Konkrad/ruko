@@ -2,19 +2,57 @@ import 'package:auto_route/auto_route.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:photo_manager/photo_manager.dart';
 import 'package:pixelarticons/pixel.dart';
 import 'package:ruko/app/gallery/cubit/albums_cubit.dart';
+import 'package:ruko/app/gallery/cubit/asset_paths_cubit.dart';
+import 'package:ruko/app/gallery/cubit/counts_cubit.dart';
 import 'package:ruko/app/gallery/cubit/kept_cubit.dart';
+import 'package:ruko/app/gallery/cubit/trash_cubit.dart';
+import 'package:ruko/core/extensions/core_extensions.dart';
 import 'package:ruko/core/router/router.gr.dart';
 import 'package:ruko/core/theme/modals/scrollable_sheet_page.dart';
 import 'package:ruko/core/theme/text_extension.dart';
 
 @RoutePage()
-class CategoriesBottomSheetPage extends StatelessWidget {
+class CategoriesBottomSheetPage extends StatefulWidget {
   const CategoriesBottomSheetPage({super.key});
 
   @override
+  State<CategoriesBottomSheetPage> createState() =>
+      _CategoriesBottomSheetPageState();
+}
+
+class _CategoriesBottomSheetPageState extends State<CategoriesBottomSheetPage> {
+  @override
+  void initState() {
+    super.initState();
+    final counts = context.read<CountsCubit>();
+    final paths = context.read<AssetPathsCubit>().state;
+    for (final path in [
+      paths.defaultPath,
+      paths.videosOnlyPath,
+      context.read<AlbumsCubit>().state.camera?.path,
+    ]) {
+      if (path != null) counts.count(path);
+    }
+  }
+
+  /// How many are left to go through.
+  Widget? _buildLeft(AssetPathEntity? path) {
+    final assets = path?.let(context.watch<CountsCubit>().of);
+    if (assets == null) return null;
+    final left = CountsCubit.left(
+      assets,
+      context.watch<KeptCubit>().state,
+      context.watch<TrashCubit>().state,
+    );
+    return Text(left.asLeft).bodySmall(fontSize: 10, opacity: 0.75);
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final paths = context.watch<AssetPathsCubit>().state;
     final unsaved = context.watch<KeptCubit>().state.unsaved.length;
     final camera = context.watch<AlbumsCubit>().state.camera;
     return ScrollableSheetPage(
@@ -36,6 +74,7 @@ class CategoriesBottomSheetPage extends StatelessWidget {
                 ListTile(
                   leading: Icon(Pixel.camera),
                   title: const Text("camera").bodySmall(),
+                  trailing: _buildLeft(camera.path),
                   onTap: () {
                     HapticFeedback.selectionClick();
                     context.router.push(
@@ -62,6 +101,7 @@ class CategoriesBottomSheetPage extends StatelessWidget {
               ListTile(
                 leading: Icon(Pixel.shuffle),
                 title: const Text("shuffled").bodySmall(),
+                trailing: _buildLeft(paths.defaultPath),
                 onTap: () {
                   HapticFeedback.selectionClick();
                   context.router.push(const ShuffledAssetsRoute());
@@ -70,6 +110,7 @@ class CategoriesBottomSheetPage extends StatelessWidget {
               ListTile(
                 leading: Icon(Pixel.calendararrowleft),
                 title: const Text("oldest first").bodySmall(),
+                trailing: _buildLeft(paths.defaultPath),
                 onTap: () {
                   HapticFeedback.selectionClick();
                   context.router.push(const OldAssetsFirstRoute());
@@ -86,6 +127,7 @@ class CategoriesBottomSheetPage extends StatelessWidget {
               ListTile(
                 leading: Icon(Pixel.video),
                 title: const Text("videos only").bodySmall(),
+                trailing: _buildLeft(paths.videosOnlyPath),
                 onTap: () {
                   HapticFeedback.selectionClick();
                   context.router.push(const VideosOnlyRoute());

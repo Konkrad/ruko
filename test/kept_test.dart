@@ -6,6 +6,7 @@ import 'package:hydrated_bloc/hydrated_bloc.dart';
 import 'package:pixelarticons/pixel.dart';
 import 'package:ruko/app/gallery/cubit/albums_cubit.dart';
 import 'package:ruko/app/gallery/cubit/assets_paginator_cubit.dart';
+import 'package:ruko/app/gallery/cubit/counts_cubit.dart';
 import 'package:ruko/app/gallery/cubit/kept_cubit.dart';
 import 'package:ruko/app/gallery/cubit/trash_cubit.dart';
 import 'package:ruko/app/gallery/ui/categories/months_page.dart';
@@ -92,6 +93,7 @@ void main() {
         providers: [
           BlocProvider.value(value: trash),
           BlocProvider.value(value: kept),
+          BlocProvider(create: (_) => CountsCubit(trash: trash)),
         ],
         child: Builder(
           builder: (context) => MaterialApp(
@@ -115,8 +117,10 @@ void main() {
       for (final key in kept.state.kept) key.split('@').first,
     };
 
+    expect(find.text('3 of 4 left'), findsOneWidget);
     await tap(button('keep'));
     expect(keptIds(), {'0', '1'});
+    expect(find.text('2 of 4 left'), findsOneWidget);
     await tap(find.byIcon(Pixel.cornerdownright));
     expect(keptIds(), {'0'});
     await tap(button('keep'));
@@ -127,7 +131,9 @@ void main() {
     expect(trash.state.items.keys, ['2']);
 
     expect(find.text('all done!'), findsOneWidget);
+    expect(find.text('all 4 done'), findsOneWidget);
     await tap(button('go again'));
+    expect(find.text('3 of 4 left'), findsOneWidget);
     expect(find.text('all done!'), findsNothing);
     expect(keptIds(), isEmpty);
     // All but the one in the trash, from the first.

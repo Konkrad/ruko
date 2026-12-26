@@ -19,7 +19,7 @@ final _privateConstructorUsedError = UnsupportedError(
 mixin _$AssetsPaginatorState {
   List<AssetEntity> get assets => throw _privateConstructorUsedError;
 
-  /// Asset id -> stack, for photos that look like the ones next to them.
+  /// Asset id -> stack, for photos taken together with the ones next to them.
   Map<String, String> get stacks => throw _privateConstructorUsedError;
   PaginatorStatus get status => throw _privateConstructorUsedError;
   int? get currentPage => throw _privateConstructorUsedError;
@@ -71,22 +71,26 @@ class _$AssetsPaginatorStateCopyWithImpl<
   }) {
     return _then(
       _value.copyWith(
-            assets: null == assets
-                ? _value.assets
-                : assets // ignore: cast_nullable_to_non_nullable
-                      as List<AssetEntity>,
-            stacks: null == stacks
-                ? _value.stacks
-                : stacks // ignore: cast_nullable_to_non_nullable
-                      as Map<String, String>,
-            status: null == status
-                ? _value.status
-                : status // ignore: cast_nullable_to_non_nullable
-                      as PaginatorStatus,
-            currentPage: freezed == currentPage
-                ? _value.currentPage
-                : currentPage // ignore: cast_nullable_to_non_nullable
-                      as int?,
+            assets:
+                null == assets
+                    ? _value.assets
+                    : assets // ignore: cast_nullable_to_non_nullable
+                        as List<AssetEntity>,
+            stacks:
+                null == stacks
+                    ? _value.stacks
+                    : stacks // ignore: cast_nullable_to_non_nullable
+                        as Map<String, String>,
+            status:
+                null == status
+                    ? _value.status
+                    : status // ignore: cast_nullable_to_non_nullable
+                        as PaginatorStatus,
+            currentPage:
+                freezed == currentPage
+                    ? _value.currentPage
+                    : currentPage // ignore: cast_nullable_to_non_nullable
+                        as int?,
           )
           as $Val,
     );
@@ -131,22 +135,26 @@ class __$$AssetsPaginatorStateImplCopyWithImpl<$Res>
   }) {
     return _then(
       _$AssetsPaginatorStateImpl(
-        assets: null == assets
-            ? _value._assets
-            : assets // ignore: cast_nullable_to_non_nullable
-                  as List<AssetEntity>,
-        stacks: null == stacks
-            ? _value._stacks
-            : stacks // ignore: cast_nullable_to_non_nullable
-                  as Map<String, String>,
-        status: null == status
-            ? _value.status
-            : status // ignore: cast_nullable_to_non_nullable
-                  as PaginatorStatus,
-        currentPage: freezed == currentPage
-            ? _value.currentPage
-            : currentPage // ignore: cast_nullable_to_non_nullable
-                  as int?,
+        assets:
+            null == assets
+                ? _value._assets
+                : assets // ignore: cast_nullable_to_non_nullable
+                    as List<AssetEntity>,
+        stacks:
+            null == stacks
+                ? _value._stacks
+                : stacks // ignore: cast_nullable_to_non_nullable
+                    as Map<String, String>,
+        status:
+            null == status
+                ? _value.status
+                : status // ignore: cast_nullable_to_non_nullable
+                    as PaginatorStatus,
+        currentPage:
+            freezed == currentPage
+                ? _value.currentPage
+                : currentPage // ignore: cast_nullable_to_non_nullable
+                    as int?,
       ),
     );
   }
@@ -173,10 +181,10 @@ class _$AssetsPaginatorStateImpl extends _AssetsPaginatorState {
     return EqualUnmodifiableListView(_assets);
   }
 
-  /// Asset id -> stack, for photos that look like the ones next to them.
+  /// Asset id -> stack, for photos taken together with the ones next to them.
   final Map<String, String> _stacks;
 
-  /// Asset id -> stack, for photos that look like the ones next to them.
+  /// Asset id -> stack, for photos taken together with the ones next to them.
   @override
   @JsonKey()
   Map<String, String> get stacks {
@@ -242,7 +250,7 @@ abstract class _AssetsPaginatorState extends AssetsPaginatorState {
   @override
   List<AssetEntity> get assets;
 
-  /// Asset id -> stack, for photos that look like the ones next to them.
+  /// Asset id -> stack, for photos taken together with the ones next to them.
   @override
   Map<String, String> get stacks;
   @override

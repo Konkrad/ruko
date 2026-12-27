@@ -97,10 +97,6 @@ Always delete through `deleteAssets` in `lib/app/gallery/utils/system_trash.dart
 
 `PlacesCubit` groups photos by the closest town. It works offline on purpose: the app promises that nothing leaves the phone. `Towns` searches `assets/places/towns.gz`, which `tool/build_towns.py` builds from GeoNames (CC BY 4.0, credited on the about page). Android 10+ only has the location inside of each photo, so `PhotoLocations` reads it once and caches it in `HydratedBloc.storage`; videos have no location there. `GpsTag` shows on each card whether a photo has one; it never asks for access unless tapped.
 
-### Photo Check
-
-`tool/photo_check/photo_check.py` is for the archive on a computer, not part of the app: it reports missing dates, GPS, broken files and duplicates, and suggests what to fill in. With `--fix` it writes accepted suggestions, through a page in the browser. It may only add what is missing, never replace a tag, and swaps a photo only after checking that the picture in the new file is the same. Guessed positions are marked `ESTIMATED` and never used for other guesses. Needs ExifTool; test with `cd tool/photo_check && python3 -m unittest`.
-
 ### Similar Photos
 
 With `stack: true`, `AssetsPaginatorCubit` groups neighbours in `state.stacks` that were taken within a minute and 100 m of each other (`lib/app/gallery/utils/similarity.dart`). What they look like doesn't matter. Without a location, or access to it, only the time counts. A card of `AssetSwiper` therefore holds one or more assets, and swiping applies to all of them. Shuffled decks don't stack, as they load the whole library at once.

@@ -1,11 +1,16 @@
 #!/usr/bin/env python3
-"""Checks a photo archive for missing or strange tags. Changes nothing.
+"""Checks a photo archive for missing or strange tags, and can fill them in.
 
-    python photo_check.py FOLDER
+    python photo_check.py FOLDER          changes nothing
+    python photo_check.py FOLDER --fix    asks what to write into the photos
 
 Lists empty and damaged files, duplicates, and photos without a date or GPS,
 and suggests what could be filled in. It only reads the photos, and writes one
 page to look at: photo-check.html in the current folder. Works offline.
+
+With --fix, the same page opens in the browser, served from this computer
+only. Accepted suggestions are written into the photos. This only ever adds a
+date or position where there is none, and lists each in photo-check-changes.csv.
 
 Needs Python 3.9+ and ExifTool (https://exiftool.org). Names places if
 towns.gz is next to it, or in assets/places of the Ruko repository.
@@ -14,18 +19,24 @@ towns.gz is next to it, or in assets/places of the Ruko repository.
 import argparse
 import bisect
 import collections
+import csv
 import gzip
 import hashlib
 import html
 import json
 import math
+import mimetypes
 import os
 import re
+import secrets
 import shutil
 import subprocess
 import sys
+import threading
+import webbrowser
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Optional
 
@@ -34,11 +45,17 @@ VIDEOS = set("mp4 mov m4v 3gp avi mkv webm mts".split())
 # What browsers can show.
 SHOWN = {"jpg", "jpeg", "png", "webp", "gif", "avif", "bmp"}
 SAME_TYPE = [{"jpg", "jpeg"}, {"tif", "tiff"}, {"heic", "heif"}, {"mp4", "m4v", "mov", "3gp"}]
+# What is safe to write into. Camera originals (RAW) stay as they are.
+WRITABLE = set("jpg jpeg png heic heif webp tif tiff mp4 mov m4v 3gp".split())
+# Marks positions that are only a guess, so that no other guess builds on them.
+ESTIMATED = "ESTIMATED"
+TEMPORARY = ".photo-check-tmp-"
 BATCH = 300
 TAGS = [
     "-FileType", "-FileTypeExtension", "-Error",
     "-DateTimeOriginal", "-EXIF:CreateDate", "-Keys:CreationDate",
     "-QuickTime:CreateDate", "-GPSLatitude", "-GPSLongitude",
+    "-GPSProcessingMethod",
 ]  # fmt: skip
 
 
@@ -54,6 +71,8 @@ class Media:
     named: Optional[datetime] = None
     named_has_time: bool = False
     gps: Optional[tuple] = None
+    gps_is_guess: bool = False
+    modified: int = 0
 
     @property
     def extension(self):
@@ -79,7 +98,26 @@ class Media:
     @property
     def moment(self):
         """The date, if it's exact enough to compare."""
-        return self.taken or (self.named if self.named_has_time else None)
+        # Midnight sharp stands for a day without a time.
+        if self.taken:
+            return self.taken if self.taken.time() != datetime.min.time() else None
+        return self.named if self.named_has_time else None
+
+    @property
+    def is_writable(self):
+        return self.extension in WRITABLE and not self.error
+
+    @property
+    def date_to_add(self):
+        """The date from the name, for files without one."""
+        if self.taken or not self.named:
+            return None
+        if not self.named_has_time:
+            # Messengers save it the moment it arrives, and copies often keep that.
+            changed = datetime.fromtimestamp(self.modified // 10**9)
+            if changed.date() == self.named.date():
+                return changed
+        return self.named
 
 
 # --- Reading ---------------------------------------------------------------
@@ -97,7 +135,8 @@ def find(folder):
                 continue
             if extension in PHOTOS | VIDEOS:
                 try:
-                    media.append(Media(path, path.stat().st_size))
+                    stat = path.stat()
+                    media.append(Media(path, stat.st_size, modified=stat.st_mtime_ns))
                 except OSError as error:
                     media.append(Media(path, -1, error=error.strerror or str(error)))
             else:
@@ -124,7 +163,10 @@ def date_in_name(name):
     ):
         parts = [int(e) for e in match.groups() if e]
         try:
-            return datetime(*parts), len(parts) > 3 and not utc
+            date, has_time = datetime(*parts), len(parts) > 3
+            if utc and has_time:
+                date = date.replace(tzinfo=timezone.utc).astimezone().replace(tzinfo=None)
+            return date, has_time
         except ValueError:
             try:
                 return datetime(*parts[:3]), False
@@ -186,6 +228,8 @@ def apply_tags(item, tags):
     ]
     if all(isinstance(e, (int, float)) for e in position) and any(position):
         item.gps = tuple(position)
+    methods = [str(v) for k, v in tags.items() if k.endswith(":GPSProcessingMethod")]
+    item.gps_is_guess = any(ESTIMATED in e for e in methods)
 
 
 def find_duplicates(media):
@@ -261,6 +305,7 @@ class Towns:
 @dataclass
 class PlaceGuess:
     item: Media
+    gps: tuple
     place: str
     minutes: int
     unsure: bool
@@ -269,7 +314,7 @@ class PlaceGuess:
 def guess_places(media, towns, minutes):
     """Where photos were taken, going by others from around the same time."""
     limit = timedelta(minutes=minutes)
-    located = sorted((e for e in media if e.gps and e.moment), key=lambda e: e.moment)
+    located = sorted((e for e in media if e.gps and e.moment and not e.gps_is_guess), key=lambda e: e.moment)
     moments = [e.moment for e in located]
     guesses, unknown = [], []
     missing = [e for e in media if needs_gps(e)]
@@ -286,12 +331,241 @@ def guess_places(media, towns, minutes):
         away = math.ceil(abs(closest.moment - item.moment).total_seconds() / 60)
         # On the move, so it can be anywhere in between.
         unsure = len(near) == 2 and distance_km(near[0].gps, near[1].gps) > 2
-        guesses.append(PlaceGuess(item, place, away, unsure))
+        guesses.append(PlaceGuess(item, closest.gps, place, away, unsure))
     return guesses, unknown
 
 
 def needs_gps(item):
     return not item.gps and not item.error and not item.is_screenshot
+
+
+# --- Writing ---------------------------------------------------------------
+
+
+def date_tags(item, date):
+    text = f"{date:%Y:%m:%d %H:%M:%S}"
+    if item.is_video:
+        zone = f"{date.astimezone():%z}"
+        return [
+            *(f"-QuickTime:{e}={text}" for e in ("CreateDate", "TrackCreateDate", "MediaCreateDate")),
+            f"-Keys:CreationDate={text}{zone[:3]}:{zone[3:]}",
+        ]
+    tags = [f"-EXIF:DateTimeOriginal={text}", f"-EXIF:CreateDate={text}"]
+    if item.extension in ("png", "webp"):
+        # Many apps don't look for EXIF in these.
+        tags.append(f"-XMP-exif:DateTimeOriginal={text}")
+    return tags
+
+
+def gps_tags(item, gps):
+    lat, lng = gps
+    if item.is_video:
+        return [
+            f"-Keys:GPSCoordinates={lat}, {lng}",
+            f"-UserData:GPSCoordinates={lat}, {lng}",
+            f"-XMP-exif:GPSProcessingMethod={ESTIMATED}",
+        ]
+    return [
+        f"-EXIF:GPSLatitude={abs(lat)}",
+        f"-EXIF:GPSLatitudeRef={'S' if lat < 0 else 'N'}",
+        f"-EXIF:GPSLongitude={abs(lng)}",
+        f"-EXIF:GPSLongitudeRef={'W' if lng < 0 else 'E'}",
+        f"-EXIF:GPSProcessingMethod={ESTIMATED}",
+    ]
+
+
+class Writer:
+    """Adds tags to photos. The original stays until the new file was checked."""
+
+    def __init__(self, exiftool, log):
+        self.exiftool = exiftool
+        self.log = log
+
+    def write(self, changes):
+        """Takes (item, date, gps) and returns what went wrong, by index."""
+        problems, waiting = {}, []
+        for index, (item, date, gps) in enumerate(changes):
+            stat = item.path.stat() if item.path.exists() else None
+            if (date and item.taken) or (gps and item.gps):
+                problems[index] = "already has one"
+            elif not item.is_writable:
+                problems[index] = f"can't write into {item.extension} files"
+            elif not stat or (stat.st_size, stat.st_mtime_ns) != (item.size, item.modified):
+                problems[index] = "changed since the check, start it again"
+            else:
+                copy = item.path.with_name(TEMPORARY + secrets.token_hex(4) + item.path.suffix)
+                waiting.append((index, item, date, gps, copy))
+        try:
+            errors = self._make_copies(waiting)
+            facts = self._read([e for _, item, _, _, copy in waiting for e in (item.path, copy) if copy.exists()])
+            for index, item, date, gps, copy in waiting:
+                problem = self._check(item, date, gps, copy, facts)
+                if problem:
+                    problems[index] = errors.get(index) or problem
+                    continue
+                try:
+                    shutil.copystat(item.path, copy)
+                    stat = copy.stat()
+                    # Logged first, so that nothing is ever changed without it.
+                    self._log(item, date, gps)
+                    os.replace(copy, item.path)
+                except OSError as error:
+                    problems[index] = error.strerror or str(error)
+                    continue
+                item.size, item.modified = stat.st_size, stat.st_mtime_ns
+                item.taken = date or item.taken
+                if gps:
+                    item.gps, item.gps_is_guess = gps, True
+        finally:
+            for *_, copy in waiting:
+                copy.unlink(missing_ok=True)
+        return problems
+
+    def _run(self, lines, *common):
+        return subprocess.run(
+            [self.exiftool, "-config", "", "-@", "-", "-common_args"]
+            + ["-charset", "filename=utf8", "-api", "QuickTimeUTC=1", *common],
+            input=b"\n".join(e if isinstance(e, bytes) else e.encode() for e in lines),
+            capture_output=True,
+        )
+
+    def _make_copies(self, waiting):
+        lines = []
+        for _, item, date, gps, copy in waiting:
+            lines += date_tags(item, date) if date else []
+            lines += gps_tags(item, gps) if gps else []
+            lines += ["-o", os.fsencode(copy), os.fsencode(item.path), "-execute"]
+        if not lines:
+            return {}
+        errors = self._run(lines, "-q").stderr.decode("utf-8", "replace").splitlines()
+        found = {}
+        for index, item, *_ in waiting:
+            for line in errors:
+                if line.startswith("Error") and show(item.path.name) in line:
+                    found[index] = line.split(" - ")[0]
+        return found
+
+    def _read(self, paths):
+        if not paths:
+            return {}
+        tags = ["-ImageDataHash", "-ImageSize", "-Error", "-DateTimeOriginal", "-QuickTime:CreateDate", "-GPSLatitude", "-GPSLongitude"]
+        result = self._run([*tags, *(os.fsencode(e) for e in paths)], "-json", "-n")
+        rows = json.loads(result.stdout.decode("utf-8", "replace") or "[]")
+        return {os.path.normcase(os.path.normpath(e["SourceFile"])): e for e in rows}
+
+    def _check(self, item, date, gps, copy, facts):
+        def of(path):
+            name = os.fsencode(path).decode("utf-8", "replace")
+            return facts.get(os.path.normcase(os.path.normpath(name)))
+
+        old, new = of(item.path), of(copy)
+        if not old or not new or new.get("Error"):
+            return "could not be written"
+        for tag in ("ImageDataHash", "ImageSize"):
+            if old.get(tag) != new.get(tag):
+                return "the picture would have changed, so it was left alone"
+        if date and date.replace(microsecond=0) not in (
+            parse_date(new.get("DateTimeOriginal")),
+            parse_date(new.get("CreateDate")),
+        ):
+            return "the date could not be written"
+        if gps and not (
+            abs(new.get("GPSLatitude", 999) - gps[0]) < 0.001
+            and abs(new.get("GPSLongitude", 999) - gps[1]) < 0.001
+        ):
+            return "the position could not be written"
+
+    def _log(self, item, date, gps):
+        is_new = not self.log.exists()
+        with open(self.log, "a", encoding="utf-8", newline="") as file:
+            rows = csv.writer(file)
+            if is_new:
+                rows.writerow(["changed", "file", "added", "value"])
+            now = f"{datetime.now():%Y-%m-%d %H:%M:%S}"
+            if date:
+                rows.writerow([now, show(item.path), "date", f"{date:%Y-%m-%d %H:%M:%S}"])
+            if gps:
+                rows.writerow([now, show(item.path), "gps", f"{gps[0]}, {gps[1]}"])
+
+
+class Page:
+    """Shows the report in the browser, and writes what gets accepted."""
+
+    def __init__(self, media, guesses, writer):
+        self.media = media
+        self.dates = {i: e.date_to_add for i, e in enumerate(media) if e.date_to_add}
+        index = {id(e): i for i, e in enumerate(media)}
+        self.places = {index[id(e.item)]: e.gps for e in guesses}
+        self.writer = writer
+        self.lock = threading.Lock()
+        self.html = b""
+        # Other sites and users of this computer can't guess the address.
+        self.token = secrets.token_urlsafe(16)
+
+    def apply(self, kind, ids):
+        values = {"date": self.dates, "gps": self.places}[kind]
+        ids = [i for i in dict.fromkeys(ids) if i in values]
+        with self.lock:
+            changes = [
+                (self.media[i], *((values[i], None) if kind == "date" else (None, values[i])))
+                for i in ids
+            ]
+            problems = self.writer.write(changes)
+        return {i: problems.get(n, "") for n, i in enumerate(ids)}
+
+    def serve(self):
+        page = self
+
+        class Handler(BaseHTTPRequestHandler):
+            def log_message(self, *_):
+                pass
+
+            def _send(self, code, kind="text/plain", body=b""):
+                self.send_response(code)
+                self.send_header("Content-Type", kind)
+                self.send_header("Content-Length", str(len(body)))
+                self.send_header("Referrer-Policy", "no-referrer")
+                self.send_header("X-Content-Type-Options", "nosniff")
+                self.end_headers()
+                self.wfile.write(body)
+
+            def _parts(self):
+                parts = self.path.split("/")[1:]
+                return parts[1:] if secrets.compare_digest(parts[0].encode(), page.token.encode()) else None
+
+            def do_GET(self):
+                parts = self._parts()
+                if parts == [""]:
+                    return self._send(200, "text/html; charset=utf-8", page.html)
+                if parts and parts[0] == "file" and parts[-1].isdigit() and int(parts[-1]) < len(page.media):
+                    return self._send_file(page.media[int(parts[-1])])
+                self._send(404)
+
+            def _send_file(self, item):
+                kind = mimetypes.guess_type(item.path.name)[0] or "application/octet-stream"
+                try:
+                    with open(item.path, "rb") as file:
+                        self.send_response(200)
+                        self.send_header("Content-Type", kind)
+                        self.send_header("Content-Length", str(os.fstat(file.fileno()).st_size))
+                        self.end_headers()
+                        shutil.copyfileobj(file, self.wfile)
+                except (BrokenPipeError, ConnectionResetError):
+                    pass
+                except OSError:
+                    self._send(404)
+
+            def do_POST(self):
+                if self._parts() != ["apply"]:
+                    return self._send(404)
+                try:
+                    body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+                    result = page.apply(body["kind"], body["ids"])
+                except (KeyError, TypeError, ValueError):
+                    return self._send(400)
+                self._send(200, "application/json", json.dumps(result).encode())
+
+        return ThreadingHTTPServer(("127.0.0.1", 0), Handler)
 
 
 # --- Report ----------------------------------------------------------------
@@ -304,13 +578,59 @@ details { border: 2px solid #fff; margin: 12px 0; padding: 8px 12px } summary { 
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin-top: 12px }
 .grid div { font-size: 12px; overflow-wrap: anywhere }
 img { width: 100%; height: 150px; object-fit: cover; background: #222; display: block }
+label { cursor: pointer } label:has(input:not(:checked)) img { opacity: .3 }
+button { background: #fff; color: #000; border: 0; padding: 10px 16px; margin-top: 12px; font: inherit; cursor: pointer }
+button:disabled { opacity: .5; cursor: default } .bad { color: #ff8a80 }
+"""
+SCRIPT = """
+for (const form of document.querySelectorAll('form')) {
+  const button = form.querySelector('button'), all = form.querySelector('.all');
+  const open = () => [...form.querySelectorAll('input[name]')];
+  const update = () => {
+    const count = open().filter(e => e.checked).length;
+    button.textContent = count ? `write ${form.dataset.name} into ${count} files` : 'nothing chosen';
+    button.disabled = !count;
+  };
+  form.addEventListener('change', event => {
+    if (event.target === all) open().forEach(e => e.checked = all.checked);
+    update();
+  });
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    const chosen = open().filter(e => e.checked);
+    all.disabled = true;
+    for (let i = 0; i < chosen.length; i += 25) {
+      button.disabled = true;
+      button.textContent = `writing ${i} of ${chosen.length}`;
+      const part = chosen.slice(i, i + 25);
+      let result = {};
+      try {
+        const response = await fetch('apply', {method: 'POST', body: JSON.stringify(
+          {kind: form.dataset.kind, ids: part.map(e => +e.name)})});
+        result = await response.json();
+      } catch (_) {}
+      for (const input of part) {
+        const problem = result[input.name] ?? 'no answer, is it still running?';
+        const note = input.closest('.item').querySelector('.dim, .bad');
+        note.textContent = problem || 'written';
+        note.className = problem ? 'bad' : 'dim';
+        input.remove();
+      }
+    }
+    all.disabled = false;
+    update();
+  });
+  update();
+}
 """
 MAX_SHOWN = 200
 
 
 class Report:
-    def __init__(self, folder):
+    def __init__(self, folder, media, can_fix=False):
         self.folder = folder
+        self.can_fix = can_fix
+        self.index = {id(e): i for i, e in enumerate(media)}
         self.parts = []
 
     def add(self, text):
@@ -319,32 +639,48 @@ class Report:
     def section(self, title, text):
         self.add(f"<h2>{html.escape(title)}</h2><p>{html.escape(text)}</p>")
 
-    def group(self, title, items, note=lambda e: "", is_open=False):
-        cells = []
-        for item in items[:MAX_SHOWN]:
-            link = html.escape(item.path.as_uri(), quote=True)
-            name = html.escape(show(item.path.relative_to(self.folder)))
-            shown = item.extension in SHOWN and not item.error
-            image = f'<img loading="lazy" src="{link}" alt="">' if shown else ""
-            cells.append(
-                f'<div><a href="{link}">{image}{name}</a><br>'
-                f'<span class="dim">{html.escape(note(item))}</span></div>'
+    def group(self, title, items, note=lambda e: "", fix=None, is_ticked=lambda e: True):
+        """With [fix], the date or gps of these can be accepted."""
+        fix = fix if self.can_fix else None
+        shown = items if fix else items[:MAX_SHOWN]
+        cells = [self._cell(e, note(e), fix, is_ticked(e)) for e in shown]
+        if len(items) > len(shown):
+            cells.append(f"<div>and {len(items) - len(shown)} more</div>")
+        grid = f'<div class="grid">{"".join(cells)}</div>'
+        if fix:
+            name = {"date": "the date", "gps": "the place"}[fix]
+            grid = (
+                f'<form data-kind="{fix}" data-name="{name}">'
+                '<p><label><input type="checkbox" class="all" checked> all</label></p>'
+                f"{grid}<button></button></form>"
             )
-        if len(items) > MAX_SHOWN:
-            cells.append(f"<div>and {len(items) - MAX_SHOWN} more</div>")
         self.add(
-            f"<details{' open' if is_open else ''}><summary>{html.escape(title)} "
-            f'<span class="dim">({len(items)})</span></summary>'
-            f'<div class="grid">{"".join(cells)}</div></details>'
+            f"<details><summary>{html.escape(title)} "
+            f'<span class="dim">({len(items)})</span></summary>{grid}</details>'
         )
 
-    def write(self, file):
-        page = (
+    def _cell(self, item, note, fix, is_ticked):
+        number = self.index[id(item)]
+        # Browsers don't open files of this computer from a served page.
+        link = f"file/{number}" if self.can_fix else html.escape(item.path.as_uri(), quote=True)
+        name = html.escape(show(item.path.relative_to(self.folder)))
+        is_shown = item.extension in SHOWN and not item.error
+        image = f'<img loading="lazy" src="{link}" alt="">' if is_shown else ""
+        name = f'<a href="{link}" target="_blank">{name}</a>'
+        if fix and item.is_writable:
+            box = f'<input type="checkbox" name="{number}"{" checked" if is_ticked else ""}>'
+            image = f"<label>{image}{box}</label> "
+        elif fix:
+            note += f", but it can't be written into {item.extension} files"
+        return f'<div class="item">{image}{name}<br><span class="dim">{html.escape(note)}</span></div>'
+
+    def page(self):
+        return (
             '<!DOCTYPE html><html lang="en"><meta charset="utf-8">'
             '<meta name="viewport" content="width=device-width">'
-            f"<title>Photo check</title><style>{STYLE}</style>{''.join(self.parts)}</html>"
+            f"<title>Photo check</title><style>{STYLE}</style>{''.join(self.parts)}"
+            f"{f'<script>{SCRIPT}</script>' if self.can_fix else ''}</html>"
         )
-        file.write_text(page, encoding="utf-8")
 
 
 def show(value):
@@ -353,15 +689,18 @@ def show(value):
 
 
 def day(date):
-    return f"{date:%Y-%m-%d %H:%M}" if date else ""
+    if not date:
+        return ""
+    has_time = date.time() != datetime.min.time()
+    return f"{date:%Y-%m-%d %H:%M}" if has_time else f"{date:%Y-%m-%d}"
 
 
 def when(item):
     return day(item.moment) or (f"{item.named:%Y-%m-%d}" if item.named else "")
 
 
-def build(folder, media, others, duplicates, guesses, unknown, towns, minutes):
-    report = Report(folder)
+def build(folder, media, others, duplicates, guesses, unknown, towns, minutes, can_fix=False):
+    report = Report(folder, media, can_fix)
     empty = [e for e in media if e.size == 0]
     broken = [e for e in media if e.error and e.size != 0]
     fine = [e for e in media if not e.error]
@@ -411,7 +750,7 @@ def build(folder, media, others, duplicates, guesses, unknown, towns, minutes):
     ]
 
     report.add("<h1>Photo check</h1>")
-    report.add(f"<p>{html.escape(show(folder))}<br>Nothing was changed.</p><table>")
+    report.add(f"<p>{html.escape(show(folder))}<br>{'Nothing changes until you press a button to write it.' if can_fix else 'Nothing was changed.'}</p><table>")
     report.add("".join(f"<tr><td>{count}</td><td style='text-align:left'>{name}</td></tr>" for name, count in summary))
     report.add("</table>")
 
@@ -432,7 +771,7 @@ def build(folder, media, others, duplicates, guesses, unknown, towns, minutes):
     if no_date or odd:
         report.section("Dates", "Without one inside of the file, apps sort it by when it was copied.")
         if dated:
-            report.group("no date, but the name has one", dated, lambda e: "suggested: " + when(e))
+            report.group("no date, but the name has one", dated, lambda e: "suggested: " + day(e.date_to_add), fix="date")
         if undated:
             report.group("no date at all", undated)
         if odd:
@@ -453,7 +792,7 @@ def build(folder, media, others, duplicates, guesses, unknown, towns, minutes):
                 sure = ", on the move, so less sure" if guess.unsure else ""
                 return f"{item.moment:%H:%M}, near {guess.place}? GPS from {guess.minutes} min away{sure}"
 
-            report.group(f"{date}: {title}?", [e.item for e in group], note)
+            report.group(f"{date}: {title}?", [e.item for e in group], note, fix="gps", is_ticked=lambda e: not notes[id(e)].unsure)
         if unplaced:
             report.group("no idea where", unplaced, when)
         if received:
@@ -486,19 +825,21 @@ def build(folder, media, others, duplicates, guesses, unknown, towns, minutes):
 def main():
     for stream in (sys.stdout, sys.stderr):
         stream.reconfigure(errors="replace")
-    parser = argparse.ArgumentParser(description="Checks a photo archive. Changes nothing.")
+    parser = argparse.ArgumentParser(description="Checks a photo archive. Changes nothing without --fix.")
     parser.add_argument("folder", type=Path)
+    parser.add_argument("--fix", action="store_true", help="choose in the browser what to write into the photos")
     parser.add_argument("--report", type=Path, default=Path("photo-check.html"))
     parser.add_argument("--minutes", type=int, default=30, help="how far apart photos can be to suggest a place (default: 30)")
     parser.add_argument("--exiftool", default="exiftool", help="where ExifTool is, if it isn't found")
+    parser.add_argument("--no-browser", action="store_true", help="with --fix, only print the address")
     options = parser.parse_args()
 
     folder, target = options.folder.resolve(), options.report.resolve()
     if not folder.is_dir():
         raise SystemExit(f"There is no folder {folder}")
     if folder in target.parents:
-        raise SystemExit("Nothing is written into your photos. Run this from another folder, or use --report.")
-    if target.exists() and "<title>Photo check</title>" not in target.read_text("utf-8", "replace")[:500]:
+        raise SystemExit("Reports don't belong between your photos. Run this from another folder, or use --report.")
+    if not options.fix and target.exists() and "<title>Photo check</title>" not in target.read_text("utf-8", "replace")[:500]:
         raise SystemExit(f"{target} is something else, so it stays. Use --report for another name.")
     exiftool = shutil.which(options.exiftool)
     if not exiftool:
@@ -527,12 +868,30 @@ def main():
             item.error = "empty"
     towns = Towns()
     guesses, unknown = guess_places(media, towns, options.minutes)
-    report, summary = build(folder, media, others, duplicates, guesses, unknown, towns, options.minutes)
-    report.write(target)
+    report, summary = build(
+        folder, media, others, duplicates, guesses, unknown, towns, options.minutes, options.fix
+    )
     print()
     for name, count in summary:
         print(f"{count:8}  {name}")
-    print(f"\nNothing was changed. Open this to see all of it:\n{target}")
+    if not options.fix:
+        target.write_text(report.page(), encoding="utf-8")
+        print(f"\nNothing was changed. Open this to see all of it:\n{target}")
+        return
+
+    page = Page(media, guesses, Writer(exiftool, target.with_name("photo-check-changes.csv")))
+    page.html = report.page().encode("utf-8")
+    server = page.serve()
+    address = f"http://127.0.0.1:{server.server_port}/{page.token}/"
+    print(f"\nOpen this to choose what to write:\n{address}\nPress Ctrl+C here when you are done.", flush=True)
+    if not options.no_browser:
+        webbrowser.open(address)
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        # Lets it finish what it's writing.
+        with page.lock:
+            print("\nDone.")
 
 
 if __name__ == "__main__":

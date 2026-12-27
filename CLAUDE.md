@@ -99,7 +99,7 @@ Always delete through `deleteAssets` in `lib/app/gallery/utils/system_trash.dart
 
 ### Photo Check
 
-`tool/photo_check/photo_check.py` is for the archive on a computer, not part of the app: it reports missing dates, GPS, broken files and duplicates, and suggests what to fill in. It must never change a photo. Needs ExifTool; test with `cd tool/photo_check && python3 -m unittest`.
+`tool/photo_check/photo_check.py` is for the archive on a computer, not part of the app: it reports missing dates, GPS, broken files and duplicates, and suggests what to fill in. With `--fix` it writes accepted suggestions, through a page in the browser. It may only add what is missing, never replace a tag, and swaps a photo only after checking that the picture in the new file is the same. Guessed positions are marked `ESTIMATED` and never used for other guesses. Needs ExifTool; test with `cd tool/photo_check && python3 -m unittest`.
 
 ### Similar Photos
 

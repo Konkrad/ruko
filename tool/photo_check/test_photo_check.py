@@ -4,7 +4,10 @@ import os
 import subprocess
 import sys
 import tempfile
+import time
+import json
 import unittest
+import urllib.request
 from datetime import datetime
 from pathlib import Path
 
@@ -14,12 +17,16 @@ SCRIPT = Path(check.__file__)
 
 
 class Names(unittest.TestCase):
+    def setUp(self):
+        os.environ["TZ"] = "Europe/Berlin"
+        time.tzset()
+
     def test_dates(self):
         moment = datetime(2025, 11, 29, 19, 5, 19)
         for name, date, has_time in [
             ("IMG_20251129_190519.jpg", moment, True),
             ("IMG_20251129_190519123.jpg", moment, True),
-            ("PXL_20251129_190519123.jpg", moment, False),
+            ("PXL_20251129_190519123.jpg", datetime(2025, 11, 29, 20, 5, 19), True),
             ("Screenshot_20251129-190519.png", moment, True),
             ("Screenshot_2025-11-29-19-05-19-12_ab.png", moment, True),
             ("WhatsApp Image 2025-11-29 at 19.05.19.jpeg", moment, True),
@@ -125,6 +132,86 @@ class Archive(unittest.TestCase):
         self.assertNotIn("trashed", page)
         # Its own report can be replaced.
         self.run_check()
+
+    def test_fixes_what_was_accepted(self):
+        spot = ["-GPSLatitude=12.05", "-GPSLatitudeRef=S", "-GPSLongitude=77.04", "-GPSLongitudeRef=W"]
+        source = self.photo("IMG_20251129_120000.jpg", "-DateTimeOriginal=2025:11:29 12:00:00", *spot)
+        files = {}
+        for kind, color in [("jpg", "blue"), ("png", "green"), ("webp", "gray"), ("mp4", "cyan")]:
+            files[kind] = self.photo(f"IMG_20251129_12050{len(files)}.{kind}", color=color)
+        received = self.photo("IMG-20251128-WA0001.jpg", color="gold")
+        os.utime(received, (0, datetime(2025, 11, 28, 9, 30).timestamp()))
+        other = self.photo("IMG_20251129_120900.jpg", color="pink")
+        pixels = {e: self.pixels(e) for e in files.values()}
+        before = self.snapshot()
+
+        process = subprocess.Popen(
+            [sys.executable, str(SCRIPT), str(self.folder), "--fix", "--no-browser"],
+            cwd=self.home, stdout=subprocess.PIPE, text=True,
+            env={**os.environ, "TZ": "Europe/Berlin"},
+        )  # fmt: skip
+        self.addCleanup(process.stdout.close)
+        self.addCleanup(process.wait)
+        self.addCleanup(process.terminate)
+        address = next(e.strip() for e in process.stdout if e.startswith("http"))
+
+        def call(path, data=None):
+            try:
+                with urllib.request.urlopen(address + path, data and json.dumps(data).encode()) as e:
+                    return e.status, e.read()
+            except urllib.error.HTTPError as error:
+                error.close()
+                return error.code, b""
+
+        page = call("")[1].decode()
+        self.assertEqual(self.snapshot(), before)
+
+        ids = {e.path: i for i, e in enumerate(check.find(self.folder)[0])}
+        self.assertIn(f'name="{ids[received]}" checked', page)
+        self.assertNotIn(source.name, page)
+        self.assertEqual(call(f"file/{ids[source]}")[1], source.read_bytes())
+        for path in ["../x/", "file/999", "file/-1", "file/a"]:
+            self.assertEqual(call(path)[0], 404)
+        self.assertEqual(call("apply", {"kind": "other", "ids": [1]})[0], 400)
+
+        accepted = [*files.values(), received]
+        result = json.loads(call("apply", {"kind": "date", "ids": [ids[e] for e in [*accepted, source]]})[1])
+        # The one that has a date already isn't even considered.
+        self.assertEqual(result, {str(ids[e]): "" for e in accepted})
+        result = json.loads(call("apply", {"kind": "gps", "ids": [ids[e] for e in accepted]})[1])
+        self.assertEqual(result, {str(ids[e]): "" for e in files.values()})
+        again = json.loads(call("apply", {"kind": "gps", "ids": [ids[files["jpg"]]]})[1])
+        self.assertEqual(list(again.values()), ["already has one"])
+        other.write_bytes(other.read_bytes() + b"x")
+        late = json.loads(call("apply", {"kind": "date", "ids": [ids[other]]})[1])
+        self.assertIn("changed since", late[str(ids[other])])
+
+        after = self.snapshot()
+        self.assertEqual(set(after), set(before))
+        self.assertEqual(after[source], before[source])
+        for path in files.values():
+            self.assertEqual(self.pixels(path), pixels[path], path)
+            self.assertEqual(after[path][0], before[path][0])
+        media, _ = check.find(self.folder)
+        check.read_tags("exiftool", media)
+        found = {e.path: e for e in media}
+        for i, path in enumerate(files.values()):
+            item = found[path]
+            self.assertEqual(item.taken, datetime(2025, 11, 29, 12, 5, i), path)
+            self.assertAlmostEqual(item.gps[0], -12.05, 3)
+            self.assertAlmostEqual(item.gps[1], -77.04, 3)
+            self.assertTrue(item.gps_is_guess, path)
+        self.assertFalse(found[source].gps_is_guess)
+        self.assertEqual(found[received].taken, datetime(2025, 11, 28, 9, 30))
+        self.assertIsNone(found[other].taken)
+        log = (self.home / "photo-check-changes.csv").read_text("utf-8").splitlines()
+        self.assertEqual(len(log), 1 + 5 + 4)
+
+    def pixels(self, path):
+        return subprocess.run(
+            ["ffmpeg", "-v", "error", "-i", str(path), "-map", "0:v", "-f", "md5", "-"],
+            check=True, capture_output=True,
+        ).stdout  # fmt: skip
 
     def test_never_writes_in_the_wrong_place(self):
         self.photo("a.jpg")
